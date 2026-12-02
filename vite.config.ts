@@ -31,7 +31,11 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // driftwood.html is a stand-alone page for choosing the Driftwood palette (design/dog-deck/share.tsx): players
+        // don't download it, and opening it on a phone with Tidepool installed shows the page, not the app
+        globIgnores: ['driftwood.html'],
         navigateFallback: `${base}index.html`,
+        navigateFallbackDenylist: [/\/driftwood\.html$/],
       },
     }),
   ],
