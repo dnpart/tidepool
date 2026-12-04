@@ -463,7 +463,7 @@ function Player({ seat, character, label, count, turn }: {
       <div className={styles.avatar} data-piece={character === undefined || undefined}>
         {character === undefined
           ? <svg width={34} height={34} viewBox="0 0 40 40" aria-hidden="true"><PieceArt seat={seat} king={false} /></svg>
-          : <SeatCharacter seat={character} eyes={turn ? 'open' : 'happy'} size={40} />}
+          : <SeatCharacter seat={character} eyes={turn ? 'open' : 'rest'} size={40} />}
       </div>
       <div className={styles.playerText}>
         <span className={styles.playerName}>{label}</span>

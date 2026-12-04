@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as
 import { Card } from '../../cards/Card';
 import { CardBack } from '../../cards/CardBack';
 import { cardId, cardName, type Card as CardData } from '../../cards/deck';
-import { capitalize, DECKS } from '../../decks/decks';
+import { capitalize, DECKS, restingEyes } from '../../decks/decks';
 import { DeckCreature } from '../../decks/DeckCreature';
 import { useDeck } from '../../decks/useDeck';
 import { BackButton } from '../../screens/BackButton';
@@ -57,7 +57,8 @@ export function SpeedScreen() {
   const { settings } = useSettings();
   const { octo: octoColor } = useTheme();
   // The opponent: the octopus, or the Diamonds fox in the Fox + Owl deck
-  const rival = DECKS[useDeck()].names.opponent;
+  const deck = useDeck();
+  const rival = DECKS[deck].names.opponent;
   const reduced = useReducedMotion();
 
   const [game, setGame] = useState<SpeedState>(() => deal());
@@ -254,7 +255,7 @@ export function SpeedScreen() {
             <DeckCreature
               sea={{ kind: 'octopus', color: octoColor, eyes: octoPlaying ? 'open' : 'happy' }}
               arctic={{ kind: 'fox', suit: 'diamonds', eyes: octoPlaying ? 'open' : 'happy' }}
-              garden={{ team: 'racer', eyes: octoPlaying ? 'open' : 'happy' }}
+              garden={{ team: 'racer', eyes: octoPlaying ? 'open' : restingEyes(deck) }}
               size={56}
             />
           </div>

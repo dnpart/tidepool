@@ -1,6 +1,6 @@
 import { INK_DARK } from '../../art/color';
 import { GardenAt } from '../../art/Garden';
-import { DECKS, GARDEN_CAST, isGardenDeck } from '../../decks/decks';
+import { DECKS, GARDEN_CAST, isGardenDeck, restingEyes } from '../../decks/decks';
 import { useDeck } from '../../decks/useDeck';
 import { useTheme } from '../../theme/ThemeProvider';
 
@@ -20,7 +20,7 @@ export function SpeedIcon({ size = 40 }: { size?: number }) {
         <rect x={11} y={9} width={14} height={20} rx={3} fill={DECKS[deck].face} stroke="var(--ink)" strokeWidth={2} transform="rotate(-8 18 19)" />
         <g transform="rotate(8 27 21)">
           <rect x={20} y={11} width={14} height={20} rx={3} fill={DECKS[deck].face} stroke="var(--ink)" strokeWidth={2} />
-          <GardenAt kind={black} suit={racer} eyes="happy" x={21.5} y={15} size={11} />
+          <GardenAt kind={black} suit={racer} eyes={restingEyes(deck)} x={21.5} y={15} size={11} />
         </g>
       </svg>
     );

@@ -1,7 +1,9 @@
 import { hrefFor } from '../app/router';
 import { APP_VERSION, KOFI_URL, SOURCE_URL } from '../app/contact';
 import { ChevronRight } from '../art/icons';
+import { restingEyes } from '../decks/decks';
 import { DeckCreature } from '../decks/DeckCreature';
+import { useDeck } from '../decks/useDeck';
 import { GAMES } from '../games/registry';
 import { useTheme } from '../theme/ThemeProvider';
 import { BackButton } from './BackButton';
@@ -11,6 +13,7 @@ const NUMBER_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven
 
 export function About({ fromHome = false }: { fromHome?: boolean }) {
   const { octo } = useTheme();
+  const deck = useDeck();
   return (
     <main className={`screen ${styles.page}`}>
       <header className={styles.header}>
@@ -22,7 +25,7 @@ export function About({ fromHome = false }: { fromHome?: boolean }) {
         <DeckCreature
           sea={{ kind: 'octopus', color: octo, eyes: 'happy', wave: true }}
           arctic={{ kind: 'fox', suit: 'diamonds', wave: true }}
-          garden={{ team: 'greeter', eyes: 'happy', wave: true }}
+          garden={{ team: 'greeter', eyes: restingEyes(deck), wave: true }}
           size={84}
           className={styles.heroCreature}
         />

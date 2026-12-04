@@ -203,18 +203,28 @@ export const DECKS: Record<DeckId, DeckStyle> = {
 
 /**
  * The species on each team for the decks drawn by `<Garden>`, and which suit plays which part: the greeter waves on Home,
- * the cheering Queen celebrates a Solitaire win, the racer is Speed's opponent and sleeps on Home's bottom edge, and the
- * dealer deals Blackjack and cheers with the Queen.
+ * the cheering Queen celebrates a Solitaire win, the racer is Speed's opponent, the sleeper naps on Home's bottom edge,
+ * the dealer deals Blackjack and cheers with the Queen, `second` is the second opponent in Dominoes and Pond Hop (and the
+ * friend's side in Checkers), and `king` Pond Hop's third opponent, wearing the King's crown. A part's species follows
+ * its suit's color: red suits are the red team.
  */
 export const GARDEN_CAST = {
-  honey: { red: 'sloth', black: 'bee', greeter: 'diamonds', cheer: 'hearts', racer: 'spades', dealer: 'clubs' },
-  woodland: { red: 'mushroom', black: 'moth', greeter: 'diamonds', cheer: 'hearts', racer: 'clubs', dealer: 'spades' },
-  cats: { red: 'cat', black: 'cat', greeter: 'hearts', cheer: 'diamonds', racer: 'spades', dealer: 'clubs' },
-  // The fawn pug (hearts), the friend's princess, is the star: she waves, cheers and races; her boy, the white terrier, deals
-  dogs: { red: 'dog', black: 'dog', greeter: 'hearts', cheer: 'hearts', racer: 'hearts', dealer: 'spades' },
+  honey: { red: 'sloth', black: 'bee', greeter: 'diamonds', cheer: 'hearts', racer: 'spades', sleeper: 'spades', dealer: 'clubs', second: 'diamonds', king: 'clubs' },
+  woodland: { red: 'mushroom', black: 'moth', greeter: 'diamonds', cheer: 'hearts', racer: 'clubs', sleeper: 'clubs', dealer: 'spades', second: 'diamonds', king: 'spades' },
+  cats: { red: 'cat', black: 'cat', greeter: 'hearts', cheer: 'diamonds', racer: 'spades', sleeper: 'spades', dealer: 'clubs', second: 'hearts', king: 'clubs' },
+  // The fawn pug (hearts), the friend's princess, is the star: she waves, cheers and races. Her boy, the white terrier, deals
+  // and is the second opponent; the wheaten terrier naps on Home and is Pond Hop's third opponent, so no dog shows twice.
+  dogs: { red: 'dog', black: 'dog', greeter: 'hearts', cheer: 'hearts', racer: 'hearts', sleeper: 'clubs', dealer: 'spades', second: 'spades', king: 'clubs' },
 } as const;
 export type GardenDeckId = keyof typeof GARDEN_CAST;
 export const isGardenDeck = (deck: DeckId): deck is GardenDeckId => deck in GARDEN_CAST;
+export type GardenPart = 'greeter' | 'cheer' | 'racer' | 'sleeper' | 'dealer' | 'second' | 'king';
+
+/**
+ * Eyes for a character just sitting there (Home's bottom edge, the game icons, an opponent waiting its turn): happy, or
+ * open with Pug + Terrier, since closed eyes everywhere confused the friend it was made for (Dec 4).
+ */
+export const restingEyes = (deck: DeckId) => (deck === 'dogs' ? 'open' : 'happy') as 'open' | 'happy';
 
 export type CardBackStyle = 'starry' | 'tide' | 'garden' | 'aurora' | 'knit' | 'snowfall' | PaletteBackStyle | KoiBackStyle;
 

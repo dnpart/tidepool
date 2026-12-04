@@ -4,23 +4,23 @@ import { Creature, type CreatureProps } from '../art/Creature';
 import { FoxOwl, type FoxOwlProps } from '../art/FoxOwl';
 import { Garden, type GardenProps } from '../art/Garden';
 import type { Suit } from '../cards/deck';
-import { GARDEN_CAST, isGardenDeck, type GardenDeckId } from './decks';
+import { GARDEN_CAST, isGardenDeck, type GardenDeckId, type GardenPart } from './decks';
 import { useDeck } from './useDeck';
 
 /**
  * A Bee + Sloth, Mushroom + Moth or Cats character by its part rather than its species: the red team (hearts unless a
- * suit is given), a black card's own suit, or a part from GARDEN_CAST (greeter, cheering Queen, racer, dealer).
+ * suit is given), a black card's own suit, or a part from GARDEN_CAST (greeter, cheering Queen, racer, sleeper, dealer, second, king).
  */
 export type GardenRole = Omit<GardenProps, 'kind' | 'suit'> &
-  ({ team: 'red'; suit?: Suit } | { team: 'black'; suit: Suit } | { team: 'greeter' | 'cheer' | 'racer' | 'dealer' });
+  ({ team: 'red'; suit?: Suit } | { team: 'black'; suit: Suit } | { team: GardenPart });
 
 export function gardenProps(deck: GardenDeckId, role: GardenRole): GardenProps {
   const cast = GARDEN_CAST[deck];
   const { team, ...rest } = role;
   if (team === 'red') return { ...rest, kind: cast.red, suit: role.suit ?? 'hearts' };
   if (team === 'black') return { ...rest, kind: cast.black, suit: role.suit };
-  if (team === 'greeter' || team === 'cheer') return { ...rest, kind: cast.red, suit: cast[team] };
-  return { ...rest, kind: cast.black, suit: cast[team] };
+  const suit = cast[team];
+  return { ...rest, kind: suit === 'hearts' || suit === 'diamonds' ? cast.red : cast.black, suit };
 }
 
 interface DeckCreatureProps {

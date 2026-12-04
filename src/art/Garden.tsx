@@ -307,13 +307,14 @@ const HEAD_BOX: Partial<Record<GardenKind, { left: number; top: number; w: numbe
   dog: { left: 11, top: 4, w: 42, h: 32 },
 };
 
-/** A happy Hearts sloth's head, toadstool, orange cat's or fawn pug's head, `width` wide and centered on (cx, cy), for small icons. */
+/** A happy Hearts sloth's head, toadstool or orange cat's head, or the fawn pug's (eyes open), `width` wide and centered on (cx, cy), for small icons. */
 export function GardenHeadAt({ kind, cx, cy, width }: { kind: 'sloth' | 'mushroom' | 'cat' | 'dog'; cx: number; cy: number; width: number }) {
   const box = HEAD_BOX[kind]!;
   const height = (width * box.h) / box.w;
   return (
     <svg x={cx - width / 2} y={cy - height / 2} width={width} height={height} viewBox={`${box.left} ${box.top} ${box.w} ${box.h}`}>
-      <GardenArt kind={kind} suit="hearts" eyes="happy" grass={false} />
+      {/* The fawn pug keeps her eyes open (the friend found closed eyes everywhere confusing) */}
+      <GardenArt kind={kind} suit="hearts" eyes={kind === 'dog' ? 'open' : 'happy'} grass={false} />
     </svg>
   );
 }

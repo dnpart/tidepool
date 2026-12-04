@@ -432,7 +432,7 @@ export function DominoesScreen() {
           return (
             <div key={seat} className={styles.opponent} data-turn={turn || undefined}>
               <div className={styles.avatar}>
-                <SeatCharacter seat={seat} eyes={turn ? 'open' : 'happy'} size={44} />
+                <SeatCharacter seat={seat} eyes={turn ? 'open' : 'rest'} size={44} />
               </div>
               <div className={styles.oppText}>
                 <span className={styles.oppName}>{label(seat)}</span>

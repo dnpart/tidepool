@@ -260,7 +260,7 @@ export function FishyScreen() {
     : claim && { count: claim.cards.length, rank: claim.rank };
   const pending = game.phase !== 'done' && game.plays > 0 && opponents !== seats - 1;
   const hand = game.hands[0];
-  const eyesFor = (seat: number): Eyes => moods[seat] ?? (actingSeat(game) === seat && !reveal ? 'open' : 'happy');
+  const eyesFor = (seat: number): Eyes | 'rest' => moods[seat] ?? (actingSeat(game) === seat && !reveal ? 'open' : 'rest');
 
   return (
     <main className={styles.screen} data-reduced={reduced}>

@@ -362,7 +362,7 @@ export function PondHopScreen() {
           return (
             <div key={seat} className={styles.opponent} data-turn={turn || undefined}>
               <div className={styles.avatar} style={{ background: `color-mix(in srgb, ${MARBLE_COLORS[seat][1]} 40%, var(--surface))` }}>
-                <SeatCharacter seat={seat} eyes={turn ? 'open' : 'happy'} size={44} />
+                <SeatCharacter seat={seat} eyes={turn ? 'open' : 'rest'} size={44} />
               </div>
               <div className={styles.oppText}>
                 <span className={styles.hidden}>{seatLabel(names, seat)} ({MARBLE_NAMES[seat]})</span>

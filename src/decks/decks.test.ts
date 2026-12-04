@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CARD_BACK_NAMES, CARD_BACKS, DECK_IDS, DECKS, GARDEN_CAST, isGardenDeck } from './decks';
+import { CARD_BACK_NAMES, CARD_BACKS, DECK_IDS, DECKS, GARDEN_CAST, isGardenDeck, restingEyes } from './decks';
 import { PALETTES } from '../theme/tokens';
 
 describe('card backs follow the palette (PLAN.md)', () => {
@@ -23,9 +23,12 @@ describe('card backs follow the palette (PLAN.md)', () => {
 
 describe('Bee + Sloth and Mushroom + Moth (PLAN.md)', () => {
   it('puts sloths and toadstools on the red team, bees and moths on the black team', () => {
-    expect(GARDEN_CAST.honey).toEqual({ red: 'sloth', black: 'bee', greeter: 'diamonds', cheer: 'hearts', racer: 'spades', dealer: 'clubs' });
+    expect(GARDEN_CAST.honey).toEqual({
+      red: 'sloth', black: 'bee', greeter: 'diamonds', cheer: 'hearts', racer: 'spades', sleeper: 'spades', dealer: 'clubs', second: 'diamonds', king: 'clubs',
+    });
     expect(GARDEN_CAST.woodland).toEqual({
-      red: 'mushroom', black: 'moth', greeter: 'diamonds', cheer: 'hearts', racer: 'clubs', dealer: 'spades',
+      red: 'mushroom', black: 'moth', greeter: 'diamonds', cheer: 'hearts', racer: 'clubs', sleeper: 'clubs', dealer: 'spades', second: 'diamonds',
+      king: 'spades',
     });
     expect(DECK_IDS.filter(isGardenDeck)).toEqual(['honey', 'woodland', 'cats', 'dogs']);
   });
@@ -43,16 +46,33 @@ describe('Bee + Sloth and Mushroom + Moth (PLAN.md)', () => {
 
 describe('Cats (PLAN.md "Cats deck")', () => {
   it('is all cats: the orange cat greets, the calico cheers, the black cat races and the Siamese deals', () => {
-    expect(GARDEN_CAST.cats).toEqual({ red: 'cat', black: 'cat', greeter: 'hearts', cheer: 'diamonds', racer: 'spades', dealer: 'clubs' });
+    expect(GARDEN_CAST.cats).toEqual({
+      red: 'cat', black: 'cat', greeter: 'hearts', cheer: 'diamonds', racer: 'spades', sleeper: 'spades', dealer: 'clubs', second: 'hearts',
+      king: 'clubs',
+    });
     expect(DECKS.cats.names).toEqual({ opponent: 'black cat', second: 'orange cat', dealer: 'King Siamese', friends: 'kitty friends' });
     expect(CARD_BACKS.cats).toEqual({ lagoon: 'fishbowl', coral: 'yarn', winter: 'snowDay', honeycomb: 'sunbeam', forest: 'nightProwl', koi: 'koiCats', driftwood: 'fishbowl' });
   });
 });
 
 describe('Pug + Terrier (PLAN.md "Driftwood palette and the Pug + Terrier deck")', () => {
-  it('is all dogs: the fawn pug greets, cheers and races, and her white terrier deals', () => {
-    expect(GARDEN_CAST.dogs).toEqual({ red: 'dog', black: 'dog', greeter: 'hearts', cheer: 'hearts', racer: 'hearts', dealer: 'spades' });
+  it('is all dogs: the fawn pug greets, cheers and races, her white terrier deals and is the second opponent', () => {
+    expect(GARDEN_CAST.dogs).toEqual({
+      red: 'dog', black: 'dog', greeter: 'hearts', cheer: 'hearts', racer: 'hearts', sleeper: 'clubs', dealer: 'spades', second: 'spades',
+      king: 'clubs',
+    });
     expect(DECKS.dogs.names).toEqual({ opponent: 'pug', second: 'terrier', dealer: 'King terrier', friends: 'puppy pals' });
     expect(new Set(Object.values(CARD_BACKS.dogs))).toEqual(new Set(['knit']));
+  });
+
+  it('never seats the same dog twice at a table, nor on Home', () => {
+    const { racer, second, king, greeter, sleeper } = GARDEN_CAST.dogs;
+    expect(new Set([racer, second, king]).size).toBe(3);
+    // Home's bottom edge: a pug either side of a napping terrier (not the white one, who sits in the greeting's corner)
+    expect([greeter, sleeper]).toEqual(['hearts', 'clubs']);
+  });
+
+  it('keeps resting eyes open only with Pug + Terrier', () => {
+    expect(DECK_IDS.map(restingEyes)).toEqual(['happy', 'happy', 'happy', 'happy', 'happy', 'open']);
   });
 });
