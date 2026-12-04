@@ -50,8 +50,15 @@ This file records progress and decisions made during the build so a new session 
 | 41. Checkers screen | Built; waiting for the owner to check it on the phone |
 | 44. Driftwood palette, paw print sky, Pond Hop's mud puddle (light) and washtub (dark) | Built Dec 4; waiting for the owner to check it on the phone |
 | 45. Pug + Terrier art and deck in the Deck setting | Built Dec 4 (`src/art/Dog.tsx`, `<Garden kind="dog" suit>`, `npm run art:dog` → `dogArt.ts`; mockups `design/dog-deck/`); waiting for the owner to check it |
-| 46. The Pug + Terrier deck runs the games | Next: it already does through GARDEN_CAST; check every screen (Dominoes' second opponent is the `greeter`, so both opponents are the fawn pug; Home's bottom edge; the icons' closed eyes) |
+| 46. The Pug + Terrier deck runs the games | Next (when the owner says "start step 3"): it already does through GARDEN_CAST; check every screen. Done: Home's greeting corner shows the white terrier (`Tips.tsx` `Glider`). Still to fix: Dominoes' second opponent is the `greeter`, so both opponents are the fawn pug; Home's bottom edge shows three pugs; the game icons show her with closed (happy) eyes; keep front-facing eyes open |
 | 47. Driftwood card backs for every deck, and the dog deck's backs | After 46; mockups first |
+
+## Where things stand (Dec 4)
+
+The owner is building the Pug + Terrier deck and the Driftwood palette (phases 44–47) as a gift for a friend; read
+PLAN.md "Driftwood palette and the Pug + Terrier deck" first. Steps 1 (44) and 2 (45) are live; the owner checks each on
+the phone and then says "start step 3" (phase 46), then step 4 (47: card backs, mockups first). Also live Dec 4: the
+waving character stays beside every tip on Home. Nothing is uncommitted.
 
 ## Where things stand (Nov 17, written to start a fresh session)
 
