@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  COMB_CLUSTERS, CRYSTALS, layoutCluster, makeClouds, makeFireflies, makeLanterns, makeLeaves, makePetals, makePollen, makeSnow, makeStars, makeStillStars,
+  COMB_CLUSTERS, CRYSTALS, layoutCluster, makeClouds, makeFireflies, makeLanterns, makeLeaves, makePawTrail, makePetals, makePollen, makeSnow, makeStars, makeStillStars,
 } from './stars';
+import { seededRandom } from '../util/random';
 
 describe('makeStars', () => {
   it('is stable for the same screen and within the plan ranges', () => {
@@ -114,5 +115,27 @@ describe('Koi Garden', () => {
     const lanterns = makeLanterns();
     expect(lanterns).toHaveLength(11);
     expect(lanterns.every((l) => l.dy < 0 && l.top >= 0.12 && l.left >= 0 && l.left <= 1)).toBe(true);
+  });
+});
+
+describe('makePawTrail', () => {
+  it('walks 12 prints a stride apart, left and right in turn, through a spot on the screen', () => {
+    for (let seed = 1; seed < 20; seed++) {
+      const random = seededRandom(seed);
+      const trail = makePawTrail(random, 400, 800);
+      expect(trail).toHaveLength(12);
+      // Every second print is on the same side, so prints two apart are about two strides apart
+      for (let k = 2; k < trail.length; k++) {
+        const d = Math.hypot(trail[k].x - trail[k - 2].x, trail[k].y - trail[k - 2].y);
+        expect(d).toBeGreaterThan(45);
+        expect(d).toBeLessThan(58);
+      }
+      // The middle of the trail is on the screen
+      const mid = trail[6];
+      expect(mid.x).toBeGreaterThan(-30);
+      expect(mid.x).toBeLessThan(430);
+      expect(mid.y).toBeGreaterThan(-30);
+      expect(mid.y).toBeLessThan(830);
+    }
   });
 });

@@ -4,7 +4,7 @@
 import { useId, type KeyboardEvent } from 'react';
 import { ArtPiece } from '../../art/Piece';
 import { type WaterLifeKind } from './WaterLife';
-import { BOARD, CENTER as C, CORNER_SPOTS, cornerOf, DIE_COLORS, holeAt, laneAt, MARBLE_COLORS, marbleAt, POND, POND_LOOK, type PondKind } from './board';
+import { BOARD, CENTER as C, CORNER_SPOTS, cornerOf, DIE_COLORS, holeAt, isPuppyPond, laneAt, MARBLE_COLORS, marbleAt, POND, POND_LOOK, type PondKind } from './board';
 import { Fireflies, PondScene } from './Pond';
 import { STARTS, TRACK } from './rules';
 import styles from './PondHop.module.css';
@@ -62,7 +62,72 @@ const sidePaths = (hop: HopTrail, offset: number) => {
 };
 
 /** A hop's mark: ripple rings where it skips over water, a skate mark on ice, a honey trail that sinks back in. */
+/** One paw print 12 long pointing along +x: the big pad behind, four toes in front; `rim` a shadow under the pad. */
+function PawPrint({ color, rim }: { color: string; rim?: string }) {
+  const pad = 'M-3.4 0 C-3.4 -3.2 -1.2 -3.6 0.4 -2.4 C1.6 -1.4 1.6 1.4 0.4 2.4 C-1.2 3.6 -3.4 3.2 -3.4 0 Z';
+  return (
+    <g transform="scale(1.5)">
+      {rim && <path d={pad} fill={rim} transform="translate(0.5 0.7)" />}
+      <g fill={color}>
+        <path d={pad} />
+        {[[2.6, -3.2], [3.6, -1.1], [3.6, 1.1], [2.6, 3.2]].map(([x, y]) => <ellipse key={y} cx={x} cy={y} rx={1.15} ry={0.95} />)}
+      </g>
+    </g>
+  );
+}
+
+/**
+ * Driftwood's puppy ponds: paw prints trotting across with the marble, left and right in turn, each stepping in as the
+ * marble passes and fading after (slowly in the mud, as it fills back in); a mud splat where it lands in the rain
+ * puddle, or a few bubbles floating off in the washtub.
+ */
+function PawTrail({ hop, kind, mode }: { hop: HopTrail; kind: PondKind; mode: Mode }) {
+  const look = POND_LOOK[kind][mode];
+  const [x1, y1] = hop.from;
+  const [x2, y2] = hop.to;
+  const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+  const angle = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+  const [nx, ny] = [-(y2 - y1) / len, (x2 - x1) / len];
+  const steps = Array.from({ length: 9 }, (_, k) => (k + 1) / 10);
+  const at = (t: number): [number, number] => [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t];
+  const [paw, rim] = look.paw ?? [look.hop, undefined];
+  return (
+    <g pointerEvents="none" data-kind={kind}>
+      <g className={styles.paws} data-pond={kind}>
+        {steps.map((t, k) => {
+          const side = k % 2 ? 1 : -1;
+          const [x, y] = at(t);
+          return (
+            <g key={k} transform={`translate(${r2(x + nx * side * 6)} ${r2(y + ny * side * 6)}) rotate(${r2(angle + side * 8)})`}>
+              <g style={{ animationDelay: `${Math.round(t * 360)}ms` }}><PawPrint color={paw} rim={rim} /></g>
+            </g>
+          );
+        })}
+      </g>
+      {kind === 'mud' && look.puddle && (
+        <g className={styles.splash} fill={look.outer} stroke={look.puddle[1]}>
+          <circle cx={x2} cy={y2} r={16} fill="none" strokeWidth={2} />
+          {Array.from({ length: 6 }, (_, i) => {
+            const a = (i * Math.PI) / 3 + 0.3;
+            return <circle key={i} cx={x2} cy={y2} r={2.2} stroke="none"
+              style={{ '--dx': `${r2(Math.cos(a) * 16)}px`, '--dy': `${r2(Math.sin(a) * 16)}px` } as React.CSSProperties} />;
+          })}
+        </g>
+      )}
+      {kind === 'tub' && (
+        <g className={styles.bubbles} fill="none" stroke={rim} strokeWidth={0.9}>
+          {[0.2, 0.5, 0.8].map((t) => {
+            const [x, y] = at(t);
+            return <circle key={t} cx={r2(x)} cy={r2(y)} r={3} style={{ animationDelay: `${Math.round(t * 360) + 200}ms` }} />;
+          })}
+        </g>
+      )}
+    </g>
+  );
+}
+
 function HopMark({ hop, kind, mode, id }: { hop: HopTrail; kind: PondKind; mode: Mode; id: string }) {
+  if (isPuppyPond(kind)) return <PawTrail hop={hop} kind={kind} mode={mode} />;
   if (kind === 'water' || kind === 'leaves' || kind === 'koi') {
     const [enter, leave] = overPond(hop.from, hop.to);
     const ring = POND_LOOK[kind][mode].ripple ?? (mode === 'dark' ? '#CFE8DA' : '#FFFFFF');

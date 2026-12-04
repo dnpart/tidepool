@@ -4,13 +4,13 @@ import { PALETTES } from '../theme/tokens';
 
 describe('card backs follow the palette (PLAN.md)', () => {
   it('matches the approved table', () => {
-    expect(CARD_BACKS.sea).toEqual({ lagoon: 'tide', coral: 'garden', winter: 'starry', honeycomb: 'sandy', forest: 'kelp', koi: 'koiSea' });
-    expect(CARD_BACKS.arctic).toEqual({ lagoon: 'aurora', coral: 'knit', winter: 'snowfall', honeycomb: 'den', forest: 'pines', koi: 'koiArctic' });
+    expect(CARD_BACKS.sea).toEqual({ lagoon: 'tide', coral: 'garden', winter: 'starry', honeycomb: 'sandy', forest: 'kelp', koi: 'koiSea', driftwood: 'tide' });
+    expect(CARD_BACKS.arctic).toEqual({ lagoon: 'aurora', coral: 'knit', winter: 'snowfall', honeycomb: 'den', forest: 'pines', koi: 'koiArctic', driftwood: 'aurora' });
     expect(CARD_BACKS.honey).toEqual({
-      lagoon: 'lazyLagoon', coral: 'beeGarden', winter: 'hive', honeycomb: 'honeycomb', forest: 'canopy', koi: 'koiHoney',
+      lagoon: 'lazyLagoon', coral: 'beeGarden', winter: 'hive', honeycomb: 'honeycomb', forest: 'canopy', koi: 'koiHoney', driftwood: 'lazyLagoon',
     });
     expect(CARD_BACKS.woodland).toEqual({
-      lagoon: 'lilyPond', coral: 'fairyRing', winter: 'frosted', honeycomb: 'lamplight', forest: 'glade', koi: 'koiWoodland',
+      lagoon: 'lilyPond', coral: 'fairyRing', winter: 'frosted', honeycomb: 'lamplight', forest: 'glade', koi: 'koiWoodland', driftwood: 'lilyPond',
     });
   });
 
@@ -45,6 +45,6 @@ describe('Cats (PLAN.md "Cats deck")', () => {
   it('is all cats: the orange cat greets, the calico cheers, the black cat races and the Siamese deals', () => {
     expect(GARDEN_CAST.cats).toEqual({ red: 'cat', black: 'cat', greeter: 'hearts', cheer: 'diamonds', racer: 'spades', dealer: 'clubs' });
     expect(DECKS.cats.names).toEqual({ opponent: 'black cat', second: 'orange cat', dealer: 'King Siamese', friends: 'kitty friends' });
-    expect(CARD_BACKS.cats).toEqual({ lagoon: 'fishbowl', coral: 'yarn', winter: 'snowDay', honeycomb: 'sunbeam', forest: 'nightProwl', koi: 'koiCats' });
+    expect(CARD_BACKS.cats).toEqual({ lagoon: 'fishbowl', coral: 'yarn', winter: 'snowDay', honeycomb: 'sunbeam', forest: 'nightProwl', koi: 'koiCats', driftwood: 'fishbowl' });
   });
 });

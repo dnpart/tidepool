@@ -67,10 +67,17 @@ export function marbleAt(seat: number, marble: number, progress: number): [numbe
   return hole === null ? laneAt(start, progress - LANE_FIRST) : holeAt(hole);
 }
 
-/** Which pond a palette has: Lagoon and Coral Reef water, Winter's ice, Forest's leaves, Honeycomb's honey, Koi Garden's koi. */
-export type PondKind = 'water' | 'ice' | 'leaves' | 'honey' | 'koi';
-export const pondFor = (palette: string): PondKind =>
-  palette === 'winter' ? 'ice' : palette === 'forest' ? 'leaves' : palette === 'honeycomb' ? 'honey' : palette === 'koi' ? 'koi' : 'water';
+/**
+ * Which pond a palette has: Lagoon and Coral Reef water, Winter's ice, Forest's leaves, Honeycomb's honey, Koi Garden's
+ * koi, and Driftwood's two puppy ponds, a backyard mud puddle in light mode and a tin washtub on bath day in dark (Dec 4,
+ * the owner couldn't choose between them, so each mode has one).
+ */
+export type PondKind = 'water' | 'ice' | 'leaves' | 'honey' | 'koi' | 'mud' | 'tub';
+export const pondFor = (palette: string, mode: 'light' | 'dark' = 'light'): PondKind =>
+  palette === 'winter' ? 'ice' : palette === 'forest' ? 'leaves' : palette === 'honeycomb' ? 'honey' : palette === 'koi' ? 'koi'
+    : palette === 'driftwood' ? (mode === 'dark' ? 'tub' : 'mud') : 'water';
+/** The puppy ponds: a hop leaves paw prints instead of ripples, a trail or a skate mark. */
+export const isPuppyPond = (kind: PondKind) => kind === 'mud' || kind === 'tub';
 
 /**
  * Each pond's colors by mode (design/pond-palettes/koi-ponds.html, chosen by the owner Nov 4): the water's gradient, its
@@ -84,6 +91,13 @@ export interface PondLook {
   stone: [string, string, string?];
   pier: string; plank: string;
   rail?: string;
+  /** The puppy ponds' paw prints [print, its rim] and what floats at the hop spots: rain puddles [water, glint] or suds. */
+  paw?: [string, string];
+  puddle?: [string, string];
+  grass?: string;
+  /** The washtub's rim [metal, its shadow, rivets] and soap suds. */
+  metal?: [string, string, string];
+  suds?: string;
 }
 export const POND_LOOK: Record<PondKind, Record<'light' | 'dark', PondLook>> = {
   water: {
@@ -105,5 +119,27 @@ export const POND_LOOK: Record<PondKind, Record<'light' | 'dark', PondLook>> = {
   koi: {
     light: { inner: '#7FC3B5', outer: '#3E8579', mark: '#FFFFFF', hop: '#E6F4EF', stone: ['#C3C6C0', '#9EA39C', '#E2E4DF'], pier: '#EAD7B8', plank: '#C9AE88', rail: '#B8432C' },
     dark: { inner: '#2A5E57', outer: '#163A35', mark: '#CFE8E1', hop: '#9FD3C6', stone: ['#7F837D', '#5E625C', '#A9ADA6'], pier: '#B59A7A', plank: '#8C7558', rail: '#A13C28' },
+  },
+  // Driftwood's puppy ponds (design/dog-deck, chosen Dec 4): mud for light mode, the washtub for dark; each has both
+  // modes so either can be shown anywhere
+  mud: {
+    light: {
+      inner: '#8E6E52', outer: '#6C4F38', mark: '#D8C3A8', hop: '#E8D9C2', stone: ['#BDB3A2', '#9A9080', '#8DB86B'], pier: '#C29A6C', plank: '#9A774F',
+      paw: ['#4A3221', '#B08F6E'], puddle: ['#A9BDC4', '#CFDEE2'], grass: '#7FA860',
+    },
+    dark: {
+      inner: '#4E3B2C', outer: '#33261C', mark: '#9C846A', hop: '#C9B08F', stone: ['#7A7468', '#5C574E', '#5E8A4E'], pier: '#7E6449', plank: '#5C4834',
+      paw: ['#21170F', '#6E5741'], puddle: ['#41525A', '#6C8590'], grass: '#4F7444',
+    },
+  },
+  tub: {
+    light: {
+      inner: '#E6F2EE', outer: '#B2D3CB', mark: '#FFFFFF', hop: '#5E9890', stone: ['#BFC5C8', '#9AA2A6'], pier: '#C9A57C', plank: '#A6835B',
+      paw: ['#6B9A92', '#FFFFFF'], metal: ['#AEB6BA', '#8C959A', '#DDE2E4'], suds: '#FFFFFF',
+    },
+    dark: {
+      inner: '#3C5450', outer: '#2A3C39', mark: '#CFE0E4', hop: '#A0D6CE', stone: ['#6E777C', '#52595D'], pier: '#7E6449', plank: '#5C4834',
+      paw: ['#D5EAE5', '#2A3C39'], metal: ['#5E676C', '#454C50', '#848D92'], suds: '#DCE8EB',
+    },
   },
 };

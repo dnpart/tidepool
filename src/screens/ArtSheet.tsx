@@ -78,7 +78,7 @@ const PONDS: [PondKind, string, Palette][] = [
   ['water', 'Lagoon and Coral Reef', 'lagoon'], ['ice', 'Winter', 'winter'], ['leaves', 'Forest', 'forest'],
   ['honey', 'Honeycomb', 'honeycomb'], ['koi', 'Koi Garden', 'koi'],
 ];
-const PALETTE_TITLE = { lagoon: 'Lagoon', coral: 'Coral Reef', winter: 'Winter', honeycomb: 'Honeycomb', forest: 'Forest', koi: 'Koi Garden' } as const;
+const PALETTE_TITLE = { lagoon: 'Lagoon', coral: 'Coral Reef', winter: 'Winter', honeycomb: 'Honeycomb', forest: 'Forest', koi: 'Koi Garden', driftwood: 'Driftwood' } as const;
 
 export function ArtSheet() {
   const deck = useDeck();

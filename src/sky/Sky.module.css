@@ -320,3 +320,32 @@
     opacity: 1;
   }
 }
+
+/* Driftwood: a puppy's paw print trails, each print stepping in, staying a moment and fading */
+.paw {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  color: var(--paw);
+  opacity: 0;
+  animation: paw-print 5200ms linear both;
+}
+
+.paw svg {
+  display: block;
+}
+
+@keyframes paw-print {
+  0% { opacity: 0; }
+  4% { opacity: 0.24; }
+  55% { opacity: 0.24; }
+  100% { opacity: 0; }
+}
+
+.layer[data-paws='still'] .paw {
+  animation: none;
+  opacity: 0.2;
+}

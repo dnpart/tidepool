@@ -80,7 +80,8 @@ function moveLabel(m: Move, names: Names): string {
 }
 
 /** A hop's sound by pond: a splash in water, a swish on ice, plips as it skips over Forest's pond, a gloop in honey. */
-const HOP_SOUND: Record<PondKind, SoundName> = { water: 'splash', ice: 'swish', leaves: 'skip', honey: 'gloop', koi: 'splash' };
+// The puppy ponds borrow sounds: the honey pond's gloop for the mud, the water splash for the washtub
+const HOP_SOUND: Record<PondKind, SoundName> = { water: 'splash', ice: 'swish', leaves: 'skip', honey: 'gloop', koi: 'splash', mud: 'gloop', tub: 'splash' };
 
 export function PondHopScreen() {
   const { settings } = useSettings();
@@ -102,7 +103,7 @@ export function PondHopScreen() {
   const [showEnd, setShowEnd] = useState(() => game.phase === 'done');
   const [size, setSize] = useState(320);
   /** The palette's pond (Winter ice, Forest leaves, Honeycomb honey); a hop across it leaves a mark and has its own sound. */
-  const pond = pondFor(settings.palette);
+  const pond = pondFor(settings.palette, settings.mode);
   const [hop, setHop] = useState<HopTrail | null>(null);
 
   const gameRef = useRef(game);

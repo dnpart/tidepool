@@ -48,6 +48,10 @@ This file records progress and decisions made during the build so a new session 
 | 39. Fishy on two phones | Next after checkers and chess |
 | 40. Checkers rules | Done (`games/checkers/rules.ts`, `ai.ts`, `storage.ts`, tests) |
 | 41. Checkers screen | Built; waiting for the owner to check it on the phone |
+| 44. Driftwood palette, paw print sky, Pond Hop's mud puddle (light) and washtub (dark) | Built Dec 4; waiting for the owner to check it on the phone |
+| 45. Pug + Terrier art and deck in the Deck setting | Next (its mockup sources, `design/dog-deck/`, and the art import `scripts/dog-art.mjs` are committed with it) |
+| 46. The Pug + Terrier deck runs the games | After 45 |
+| 47. Driftwood card backs for every deck, and the dog deck's backs | After 46; mockups first |
 
 ## Where things stand (Nov 17, written to start a fresh session)
 
@@ -167,6 +171,13 @@ token stays, still tested).
   `axe.run` on each screen, with default settings and with Coral Reef dark + XL + high contrast.
 
 ## Decisions that differ from or add to PLAN.md
+
+- Driftwood and the Pug + Terrier deck (Dec 2–4, phases 44–47): all decided in PLAN.md "Driftwood palette and the Pug +
+  Terrier deck". A gift for a friend of the owner: his fawn pug (a girl, his princess) is the star of anything he'll see,
+  his white terrier (a boy) her King. Don't add lashes beyond the Queens, keep front-facing dogs' eyes open (closed eyes
+  everywhere confused him), and no outlines on the pale dogs (deep card tints instead). `pondFor(palette, mode)`: Driftwood
+  is the only palette whose pond depends on the mode. The friend's page `public/driftwood.html` is built by
+  `node design/dog-deck/build.mjs` (kept out of the precache and the navigation fallback in `vite.config.ts`).
 
 - Face-card creatures are 58px (plan says 62) so manta wingtips keep clear of the frame, matching the mockup.
 - Card backs below 80px wide drop the 3×4 creature grid (it turns to mush) and show border plus sparkle

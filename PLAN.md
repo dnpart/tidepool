@@ -1301,3 +1301,38 @@ Decided with the owner over three rounds of mockups (`design/pond-palettes/koi-p
   garden bridge, cherry petals drifting down by day and paper lanterns by night, a koi pond in Pond Hop, and a koi pond
   card back for every deck with that deck's friend on a rock (the calico in the Cats deck).
 
+
+## Driftwood palette and the Pug + Terrier deck (Dec 2–4)
+
+Made for a friend of the owner who has two dogs: a fawn pug, a girl and his little princess (the favorite), and a white
+terrier, a boy. He likes neutral colors and dogs. The pug is the star of everything front-facing. Mockups:
+`design/dog-deck/` (`dogs.html` for the owner, `share.html` / `public/driftwood.html` the page the friend chose from,
+at /tidepool/driftwood.html, not linked from the app).
+
+**Driftwood palette** (the friend picked "Pebble" of three; the owner named it Driftwood): warm stone grays with no
+brown, charcoal text, a soft seafoam accent; dark mode a soft charcoal, not near black. Light: bg #EFEEEB, surface
+#FBFAF9, ink #333537, sub #606366, accent #3B7A74, accentSoft #DCEAE6, line #E0DDD8. Dark: bg #31302F, surface #3B3A39,
+ink #F0EEEA, sub #C5C1BB, accent #A0D6CE (the chosen #93CFC6 lifted to pass 7:1 on the surface with high contrast),
+onAccent #232322, accentSoft #33443F, line #4B4947. High contrast: ink #141516 (light), accent #2B5B56 (light).
+
+**Sky:** a puppy's paw print trails wander across the screen, day and night (token `paw`): a new trail every 2.6s from
+a random spot, a print every 300ms, each fading after about 5s; with Reduce motion two trails lie still.
+
+**Pond Hop:** the owner couldn't choose, so each mode has one: a backyard **mud puddle** in light mode (mossy stones and
+grass round the edge, planks askew for the lanes, clear rain puddles at the hop spots) and a tin **washtub** on bath day
+in dark mode (a metal rim with rivets, soap suds, wooden bath boards, clumps of bubbles at the hop spots, seafoam water).
+A hop leaves nine paw prints trotting across with the marble (fading slowly in the mud, as it fills in), a splash in the
+rain puddle or a few bubbles floating off in the tub. Sounds: the honey pond's gloop in the mud, the splash in the tub.
+A third idea, a braided rag rug, was turned down.
+
+**Card backs:** until its own are made (a later step), Driftwood shows each deck's Lagoon back.
+
+**Pug + Terrier deck** (next steps; the owner's drawings, `design/art-export/Terrier.svg`): pugs are the red team and
+girls, terriers the black team and boys. Hearts: the fawn pug as drawn, the princess (heart blush). Diamonds: a black pug
+(warm brown eyes, a light bow tie on her Jack). Spades: the white terrier as drawn, the King who deals Blackjack.
+Clubs: a wheaten terrier. Crowns, bow ties, mustaches and Queen lashes are the owner's (royal parts); blush in each
+suit's shape and happy and sleepy eyes from the owner's fox and owl; the raised paw is a rounder oval with the fox's
+pads. Lashes on the Queens only; pug Kings wear the crown but no mustache. No outlines on the pale dogs: their royals sit
+on deep tints with cream letters (hearts #6E3440, spades #3B4252, clubs #35503F; diamonds peach #F5E3CD). The fawn pug
+waves on Home, races you in Speed and cheers a Solitaire win as Queen; the King white terrier deals Blackjack and is the
+second opponent in Dominoes and Pond Hop.

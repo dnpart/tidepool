@@ -148,7 +148,7 @@ const FEATURED: { card: CardData; caption: Record<DeckId, string> }[] = [
 const PLAY_W = 50;
 
 const PALETTE_NAMES = {
-  lagoon: 'Lagoon', coral: 'Coral Reef', winter: 'Winter', honeycomb: 'Honeycomb', forest: 'Forest', koi: 'Koi Garden',
+  lagoon: 'Lagoon', coral: 'Coral Reef', winter: 'Winter', honeycomb: 'Honeycomb', forest: 'Forest', koi: 'Koi Garden', driftwood: 'Driftwood',
 } as const;
 const ALL_BACKS = DECK_IDS.flatMap((deck) => PALETTES.map((palette) => ({ deck, palette, back: CARD_BACKS[deck][palette] })));
 
@@ -161,10 +161,10 @@ const SOUND_LABELS: Record<SoundName, string> = {
   win: 'Win',
   speedFast: 'Speed: you were faster',
   whoosh: 'Speed: stalemate whoosh',
-  splash: 'Pond Hop: lily pad hop',
+  splash: 'Pond Hop: lily pad hop (and the washtub, Driftwood dark)',
   swish: 'Pond Hop: hop on ice (Winter)',
   skip: 'Pond Hop: skipping hop (Forest)',
-  gloop: 'Pond Hop: hop in honey (Honeycomb)',
+  gloop: 'Pond Hop: hop in honey (Honeycomb) or mud (Driftwood light)',
   boop: 'Pond Hop: sent home',
   blub: 'Fishy: calling a fib',
   pop: 'Bubble Pals: pop',

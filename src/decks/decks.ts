@@ -187,13 +187,16 @@ export const isGardenDeck = (deck: DeckId): deck is GardenDeckId => deck in GARD
 
 export type CardBackStyle = 'starry' | 'tide' | 'garden' | 'aurora' | 'knit' | 'snowfall' | PaletteBackStyle | KoiBackStyle;
 
-/** Each deck has one card back per palette (PLAN.md "Card backs follow the palette" and "Card backs for every palette"). */
+/**
+ * Each deck has one card back per palette (PLAN.md "Card backs follow the palette" and "Card backs for every palette").
+ * Driftwood (Dec 4) borrows each deck's Lagoon back until its own backs are made.
+ */
 export const CARD_BACKS: Record<DeckId, Record<Palette, CardBackStyle>> = {
-  sea: { lagoon: 'tide', coral: 'garden', winter: 'starry', honeycomb: 'sandy', forest: 'kelp', koi: 'koiSea' },
-  arctic: { lagoon: 'aurora', coral: 'knit', winter: 'snowfall', honeycomb: 'den', forest: 'pines', koi: 'koiArctic' },
-  honey: { lagoon: 'lazyLagoon', coral: 'beeGarden', winter: 'hive', honeycomb: 'honeycomb', forest: 'canopy', koi: 'koiHoney' },
-  woodland: { lagoon: 'lilyPond', coral: 'fairyRing', winter: 'frosted', honeycomb: 'lamplight', forest: 'glade', koi: 'koiWoodland' },
-  cats: { lagoon: 'fishbowl', coral: 'yarn', winter: 'snowDay', honeycomb: 'sunbeam', forest: 'nightProwl', koi: 'koiCats' },
+  sea: { lagoon: 'tide', coral: 'garden', winter: 'starry', honeycomb: 'sandy', forest: 'kelp', koi: 'koiSea', driftwood: 'tide' },
+  arctic: { lagoon: 'aurora', coral: 'knit', winter: 'snowfall', honeycomb: 'den', forest: 'pines', koi: 'koiArctic', driftwood: 'aurora' },
+  honey: { lagoon: 'lazyLagoon', coral: 'beeGarden', winter: 'hive', honeycomb: 'honeycomb', forest: 'canopy', koi: 'koiHoney', driftwood: 'lazyLagoon' },
+  woodland: { lagoon: 'lilyPond', coral: 'fairyRing', winter: 'frosted', honeycomb: 'lamplight', forest: 'glade', koi: 'koiWoodland', driftwood: 'lilyPond' },
+  cats: { lagoon: 'fishbowl', coral: 'yarn', winter: 'snowDay', honeycomb: 'sunbeam', forest: 'nightProwl', koi: 'koiCats', driftwood: 'fishbowl' },
 };
 
 export const CARD_BACK_NAMES: Record<CardBackStyle, string> = {

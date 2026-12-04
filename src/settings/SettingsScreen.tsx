@@ -21,6 +21,7 @@ const PALETTES: { value: Palette; name: string; sky: string }[] = [
   { value: 'honeycomb', name: 'Honeycomb', sky: 'Drifting pollen by day, honey glow by night' },
   { value: 'forest', name: 'Forest', sky: 'Falling leaves by day, fireflies by night' },
   { value: 'koi', name: 'Koi Garden', sky: 'Cherry petals by day, paper lanterns by night' },
+  { value: 'driftwood', name: 'Driftwood', sky: 'Paw print trails, day and night' },
 ];
 
 const SIZES: TextSize[] = ['S', 'M', 'L', 'XL'];
@@ -55,9 +56,9 @@ function DeckPreview({ deck }: { deck: DeckId }) {
 function swatches(palette: Palette): string[] {
   const t = BASE_TOKENS[palette].light;
   // The third swatch hints at the palette's own sky where its octopus colors are borrowed from Lagoon:
-  // Winter's night accent, Honeycomb's honey, Forest's amber leaf and Koi Garden's cherry petal
+  // Winter's night accent, Honeycomb's honey, Forest's amber leaf, Koi Garden's cherry petal and Driftwood's soft stone
   const THIRD: Partial<Record<Palette, string>> = {
-    winter: BASE_TOKENS.winter.dark.accent, honeycomb: '#F2B33D', forest: '#C9A464', koi: '#F4B8C4',
+    winter: BASE_TOKENS.winter.dark.accent, honeycomb: '#F2B33D', forest: '#C9A464', koi: '#F4B8C4', driftwood: '#C5C1BB',
   };
   const third = THIRD[palette] ?? t.octo;
   return [t.bg, t.accent, third, t.ink];

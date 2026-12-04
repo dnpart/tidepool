@@ -267,6 +267,37 @@
   to { opacity: 0; }
 }
 
+/* Driftwood's puppy ponds: paw prints step in as the marble passes, stay a moment and fade, slower in the mud (it fills
+   back in); in the washtub a few bubbles float off and pop */
+.paws > g > g {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: paw-step 3000ms linear both;
+}
+
+.paws[data-pond='mud'] > g > g {
+  animation-duration: 5200ms;
+}
+
+@keyframes paw-step {
+  0% { opacity: 0; transform: scale(0.6); }
+  4% { opacity: 0.9; transform: scale(1); }
+  65% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+
+.bubbles circle {
+  opacity: 0;
+  animation: bubble-rise 1600ms ease-out both;
+}
+
+@keyframes bubble-rise {
+  0% { opacity: 0; transform: translateY(0); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-18px); }
+}
+
 .target {
   cursor: pointer;
   outline: none;
@@ -504,6 +535,20 @@
   transform: none;
   animation: trail-fade 900ms ease 300ms both;
   animation-delay: 300ms !important;
+}
+
+.screen[data-reduced='true'] .paws > g > g {
+  animation: paw-fade 2400ms ease both;
+  animation-delay: 0ms !important;
+}
+
+@keyframes paw-fade {
+  0%, 50% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+
+.screen[data-reduced='true'] .bubbles circle {
+  animation: none;
 }
 
 .screen[data-reduced='true'] .firefly {

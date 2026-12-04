@@ -10,6 +10,13 @@ export interface Update {
 
 export const UPDATES: Update[] = [
   {
+    date: '2026-12-04',
+    items: [
+      'New colors: Driftwood, soft stone grays with a seafoam green, and paw print trails across the sky.',
+      'Pond Hop in Driftwood: a mud puddle by day and a bathtub at night, and every hop leaves paw prints.',
+    ],
+  },
+  {
     date: '2026-11-28',
     items: [
       'Cats deck: the other four card backs are now seen from above too.',

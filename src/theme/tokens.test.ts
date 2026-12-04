@@ -50,6 +50,16 @@ describe('skyFor', () => {
     expect(resolveTokens('forest', 'light', true).ink).toBe('#0F1F14');
   });
 
+  it('gives Driftwood paw print trails day and night, and only Driftwood a paw color', () => {
+    for (const mode of ['light', 'dark'] as const) {
+      expect(skyFor('driftwood', mode)).toBe('pawprints');
+      const d = resolveTokens('driftwood', mode, false);
+      expect(d.paw).not.toBeNull();
+      expect([d.cloud, d.starCore, d.snow, d.comb, d.firefly, d.petal, d.lantern]).toEqual([null, null, null, null, null, null, null]);
+      for (const other of PALETTES.filter((p) => p !== 'driftwood')) expect(resolveTokens(other, mode, false).paw).toBeNull();
+    }
+  });
+
   it('only Winter has snow colors, and Winter has no clouds or stars', () => {
     for (const mode of ['light', 'dark'] as const) {
       const w = resolveTokens('winter', mode, false);

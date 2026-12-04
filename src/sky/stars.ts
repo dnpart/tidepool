@@ -309,3 +309,30 @@ export function makeLanterns(): Lantern[] {
     };
   });
 }
+
+export interface PawPrint {
+  x: number;
+  y: number;
+  /** The way the print points, in degrees (0 is to the right). */
+  angle: number;
+}
+
+/**
+ * Driftwood: one trail of a puppy's paw prints across a `width` × `height` screen, `steps` prints `stride` px apart,
+ * left and right in turn, walking a gentle curve through a random spot, so it may come in from off the edge.
+ */
+export function makePawTrail(random: () => number, width: number, height: number, steps = 12, stride = 26): PawPrint[] {
+  let a = random() * Math.PI * 2;
+  const bend = (random() - 0.5) * 0.3;
+  const cx = width * (0.1 + random() * 0.8);
+  const cy = height * (0.08 + random() * 0.84);
+  let x = cx - (Math.cos(a) * stride * steps) / 2;
+  let y = cy - (Math.sin(a) * stride * steps) / 2;
+  return Array.from({ length: steps }, (_, k) => {
+    a += bend / 2;
+    x += Math.cos(a) * stride;
+    y += Math.sin(a) * stride;
+    const side = k % 2 ? 1 : -1;
+    return { x: x - Math.sin(a) * side * 7, y: y + Math.cos(a) * side * 7, angle: (a * 180) / Math.PI };
+  });
+}

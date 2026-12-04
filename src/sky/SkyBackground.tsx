@@ -8,9 +8,10 @@ import { useSettings } from '../settings/SettingsContext';
 import { useReducedMotion } from '../theme/ThemeProvider';
 import { skyFor } from '../theme/tokens';
 import {
-  COMB_CLUSTERS, CRYSTALS, hexPath, layoutCluster, makeClouds, makeFireflies, makeLanterns, makeLeaves, makePetals, makePollen, makeSnow, makeStars,
-  makeStillStars, type CombCluster,
+  COMB_CLUSTERS, CRYSTALS, hexPath, layoutCluster, makeClouds, makeFireflies, makeLanterns, makeLeaves, makePawTrail, makePetals, makePollen,
+  makeSnow, makeStars, makeStillStars, type CombCluster, type PawPrint,
 } from './stars';
+import { seededRandom } from '../util/random';
 import styles from './Sky.module.css';
 
 function usePageVisible(): boolean {
@@ -206,7 +207,64 @@ function LanternLayer({ active, paused }: { active: boolean; paused: boolean }) 
   );
 }
 
-/** The palette's sky: clouds by day and stars by night, Winter's snow, Honeycomb's cells and pollen, or Forest's leaves and fireflies, or Koi Garden's petals and lanterns. Sits behind every screen and never takes taps. */
+/** One paw print pointing right: the big pad behind, four toes in front (the Pond Hop puppy ponds' print). */
+const PawPrintArt = () => (
+  <svg width={14} height={14} viewBox="-5 -5 10 10" fill="currentColor">
+    <path d="M-3.4 0 C-3.4 -3.2 -1.2 -3.6 0.4 -2.4 C1.6 -1.4 1.6 1.4 0.4 2.4 C-1.2 3.6 -3.4 3.2 -3.4 0 Z" />
+    <ellipse cx={2.6} cy={-3.2} rx={1.15} ry={0.95} />
+    <ellipse cx={3.6} cy={-1.1} rx={1.15} ry={0.95} />
+    <ellipse cx={3.6} cy={1.1} rx={1.15} ry={0.95} />
+    <ellipse cx={2.6} cy={3.2} rx={1.15} ry={0.95} />
+  </svg>
+);
+
+/** How the paw trails walk: a print every 300ms, a new trail every 2.6s, three trails at most. */
+const PAW_STEP_MS = 300;
+const PAW_EVERY_MS = 2600;
+const PAW_KEEP = 3;
+
+/**
+ * Driftwood, day and night: a puppy wandering across the screen, each trail of paw prints stepping in one print at a
+ * time from a random spot and fading behind (Dec 4, the owner's idea). With Reduce motion, two trails lie still.
+ */
+function PawLayer({ active, paused, reduced }: { active: boolean; paused: boolean; reduced: boolean }) {
+  const [trails, setTrails] = useState<{ id: number; prints: PawPrint[] }[]>([]);
+  useEffect(() => {
+    if (!active) {
+      setTrails([]);
+      return;
+    }
+    if (reduced) {
+      const random = seededRandom(41);
+      setTrails([0, 1].map((id) => ({ id, prints: makePawTrail(random, window.innerWidth, window.innerHeight) })));
+      return;
+    }
+    if (paused) return;
+    let id = Date.now();
+    const add = () =>
+      setTrails((t) => [...t.slice(-(PAW_KEEP - 1)), { id: id++, prints: makePawTrail(Math.random, window.innerWidth, window.innerHeight) }]);
+    add();
+    const timer = window.setInterval(add, PAW_EVERY_MS);
+    return () => window.clearInterval(timer);
+  }, [active, paused, reduced]);
+  return (
+    <div className={styles.layer} data-active={active} data-paused={paused || !active} data-paws={reduced ? 'still' : 'walk'}>
+      {trails.map((t) =>
+        t.prints.map((p, k) => (
+          <span
+            key={`${t.id}-${k}`}
+            className={styles.paw}
+            style={{ transform: `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) rotate(${p.angle.toFixed(1)}deg)`, animationDelay: `${k * PAW_STEP_MS}ms` }}
+          >
+            <PawPrintArt />
+          </span>
+        )),
+      )}
+    </div>
+  );
+}
+
+/** The palette's sky: clouds by day and stars by night, Winter's snow, Honeycomb's cells and pollen, or Forest's leaves and fireflies, or Koi Garden's petals and lanterns, or Driftwood's paw prints. Sits behind every screen and never takes taps. */
 export function SkyBackground() {
   const { palette, mode } = useSettings().settings;
   const sky = skyFor(palette, mode);
@@ -264,6 +322,7 @@ export function SkyBackground() {
       <FireflyLayer active={sky === 'fireflies'} paused={paused} />
       <PetalLayer active={sky === 'petals'} paused={paused} />
       <LanternLayer active={sky === 'lanterns'} paused={paused} />
+      <PawLayer active={sky === 'pawprints'} paused={paused} reduced={reduced} />
     </div>
   );
 }

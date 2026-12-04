@@ -31,6 +31,10 @@ const CRACKS = [`M${C - 100} ${C - 20} l22 6 l16 -10 l18 5`, `M${C + 44} ${C - 9
 const GLINTS: [number, number, number][] = [[C - 58, C + 30, 14], [C - 48, C + 40, 7], [C + 50, C - 20, 12]];
 const BUBBLES: [number, number, number][] = [[C + 62, C + 52, 3.2], [C + 72, C + 62, 2], [C - 72, C + 40, 2.6], [C - 30, C + 84, 2.4]];
 const FIREFLIES: [number, number, number][] = [[C - 40, C - 52, 0], [C + 56, C - 14, 1.1], [C - 18, C + 44, 2]];
+/** The mud's wet shine [x, y, half length, half width] and lumps [x, y, r]; the washtub's patches of suds. */
+const MUD_SHINE: [number, number, number, number][] = [[C - 52, C - 60, 18, 4], [C + 58, C + 40, 12, 3], [C + 26, C - 76, 8, 2.2]];
+const MUD_LUMPS: [number, number, number][] = [[C - 70, C + 20, 6], [C + 76, C - 30, 5], [C - 20, C + 82, 5], [C + 30, C + 10, 4]];
+const SUDS: [number, number][] = [[C - 60, C - 40], [C + 50, C - 66], [C + 64, C + 36], [C - 40, C + 64], [C + 6, C + 18]];
 
 const deg = (r: number) => r2((r * 180) / Math.PI);
 const poseOf = (k: Koi) => `translate(${r2(k.x)} ${r2(k.y)}) rotate(${deg(k.a)})`;
@@ -88,7 +92,30 @@ function Water({ kind, mode, id, look, swim, life }: {
           <stop offset="1" stopColor={look.outer} />
         </radialGradient>
       </defs>
-      <circle cx={C} cy={C} r={POND} fill={`url(#water${id})`} />
+      {kind === 'tub' && look.metal && (
+        // the washtub's rim: a ring of metal with a shadow, the water sitting inside it
+        <>
+          <circle cx={C} cy={C} r={POND + 8} fill={look.metal[1]} />
+          <circle cx={C} cy={C} r={POND + 5} fill={look.metal[0]} />
+        </>
+      )}
+      <circle cx={C} cy={C} r={kind === 'tub' ? POND - 6 : POND} fill={`url(#water${id})`} />
+      {kind === 'tub' && look.metal && <circle cx={C} cy={C} r={POND - 6} fill="none" stroke={look.metal[1]} strokeWidth={2} />}
+      {kind === 'tub' && (
+        <g fill={look.suds} opacity={0.85}>
+          {SUDS.map(([x, y], k) => (
+            <g key={k}>{[0, 1, 2, 3].map((j) => <circle key={j} cx={r2(x + (wobble(k, j) - 0.5) * 14)} cy={r2(y + (wobble(k, j + 4) - 0.5) * 8)} r={r2(2.5 + wobble(k, j + 8) * 3)} />)}</g>
+          ))}
+        </g>
+      )}
+      {kind === 'mud' && (
+        <>
+          <g fill={look.mark} opacity={mode === 'dark' ? 0.25 : 0.4}>
+            {MUD_SHINE.map(([x, y, rx, ry]) => <ellipse key={x} cx={x} cy={y} rx={rx} ry={ry} transform={`rotate(-30 ${x} ${y})`} />)}
+          </g>
+          <g fill={look.outer} opacity={0.6}>{MUD_LUMPS.map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} />)}</g>
+        </>
+      )}
       {(kind === 'water' || kind === 'leaves' || kind === 'koi') && (
         <g fill="none" stroke={look.mark} strokeWidth={1.6} strokeLinecap="round" opacity={mode === 'dark' ? 0.35 : 0.55}>
           {RIPPLES.map(([x, y, w]) => <path key={x} d={`M${x} ${y} q${w / 2} -${r2(w / 3)} ${w} 0`} />)}
@@ -155,6 +182,28 @@ function Pier({ kind, mode, look, start }: { kind: PondKind; mode: Mode; look: P
         {[60, 76, 92, 108].map((r) => <polygon key={r} points={hexPoints(r, 0, 9.6, 30)} fill={look.pier} stroke={look.plank} strokeWidth={1.4} />)}
       </>
     );
+  } else if (kind === 'mud') {
+    // planks laid across the mud, each a little askew
+    body = (
+      <>
+        {[52, 66, 80, 94, 108, 120].map((x, k) => (
+          <g key={x} transform={`rotate(${r2((wobble(start + k, 4) - 0.5) * 8)} ${x + 6} 0)`}>
+            <rect x={x} y={-11} width={12.5} height={22} rx={1.5} fill={look.plank} />
+            <rect x={x} y={-11.6} width={12.5} height={21} rx={1.5} fill={look.pier} />
+            <path d={`M${x + 3} -7 l0 14 M${x + 9} -6 l0 10`} stroke={look.plank} strokeWidth={0.6} opacity={0.6} />
+          </g>
+        ))}
+      </>
+    );
+  } else if (kind === 'tub') {
+    // a wooden bath board across the tub
+    body = (
+      <>
+        <rect x={from} y={-9.5} width={to - from} height={19} rx={3} fill={look.plank} />
+        <rect x={from} y={-10.5} width={to - from} height={18} rx={3} fill={look.pier} />
+        {[60, 74, 88, 102, 116].map((x) => <path key={x} d={`M${x} -10 l0 18`} stroke={look.plank} strokeWidth={0.8} opacity={0.6} />)}
+      </>
+    );
   } else if (kind === 'koi') {
     // a garden bridge: pale boards between red rails, so the home spots stay easy to see
     body = (
@@ -190,6 +239,7 @@ function Pier({ kind, mode, look, start }: { kind: PondKind; mode: Mode; look: P
 /** One rock of the pond's edge under track hole `i` (a wax cell in honey). */
 function Stone({ kind, look, i }: { kind: PondKind; look: PondLook; i: number }) {
   const [x, y] = holeAt(i);
+  if (kind === 'tub' && look.metal) return <circle cx={r2(x)} cy={r2(y)} r={10} fill={look.metal[2]} stroke={look.metal[1]} strokeWidth={1.2} />;
   return <Rock kind={kind} look={look} x={x} y={y} i={i} />;
 }
 
@@ -212,7 +262,7 @@ export function Rock({ kind, look, x, y, i, s = 1 }: { kind: PondKind; look: Pon
         <ellipse rx={r2(r)} ry={r2(r * 0.86)} fill={look.stone[0]} />
       </g>
       {kind === 'ice' ? <path d="M-9 -2 Q-8 -9.5 0 -10 Q8 -9.5 9 -2 Q5 -4.8 0 -4.2 Q-5 -4.8 -9 -2Z" fill={top} />
-        : kind === 'leaves' ? <ellipse cx={-3} cy={-5.6} rx={5.5} ry={2.8} fill={top} opacity={0.9} />
+        : kind === 'leaves' || kind === 'mud' ? <ellipse cx={-3} cy={-5.6} rx={5.5} ry={2.8} fill={top} opacity={0.9} />
           : <ellipse cx={-3.5} cy={-4.5} rx={4.5} ry={2.2} fill={top} opacity={0.75} />}
     </g>
   );
@@ -253,7 +303,30 @@ export function PondScene({ kind, mode, id, swim = false, life = null, children 
       {STARTS.map((start) => <Pier key={start} kind={kind} mode={mode} look={look} start={start} />)}
       {Array.from({ length: TRACK }, (_, i) => i).filter((i) => !(PADS as readonly number[]).includes(i))
         .map((i) => <Stone key={i} kind={kind} look={look} i={i} />)}
-      <ArtPiece id="lilyPads" recolor={mode === 'dark' ? { '#7cc08a': '#6FB07C' } : undefined} />
+      {kind === 'mud' && look.grass && Array.from({ length: TRACK }, (_, i) => i).filter((i) => i % 3 === 1 && !(PADS as readonly number[]).includes(i)).map((i) => {
+        // grass tufts between the stones
+        const [x, y] = holeAt(i + 0.5, POND + 8);
+        return <path key={`g${i}`} d={`M${r2(x - 4)} ${r2(y + 2)} q1 -6 2 -7 M${r2(x)} ${r2(y + 2)} q0 -7 1 -9 M${r2(x + 4)} ${r2(y + 2)} q-1 -6 -2 -7`} stroke={look.grass} strokeWidth={1.6} strokeLinecap="round" fill="none" />;
+      })}
+      {kind === 'mud' && look.puddle ? PADS.map((p) => {
+        // the hop spots are clear rain puddles
+        const [x, y] = holeAt(p);
+        return (
+          <g key={`p${p}`}>
+            <ellipse cx={r2(x)} cy={r2(y)} rx={15} ry={13} fill={look.puddle![0]} />
+            <ellipse cx={r2(x - 4)} cy={r2(y - 5)} rx={6} ry={2} fill={look.puddle![1]} transform={`rotate(-25 ${r2(x - 4)} ${r2(y - 5)})`} />
+          </g>
+        );
+      }) : kind === 'tub' ? PADS.map((p) => {
+        // the hop spots are clumps of bubbles
+        const [x, y] = holeAt(p);
+        return (
+          <g key={`p${p}`} fill={look.suds}>
+            {Array.from({ length: 7 }, (_, j) => { const a = (j / 7) * Math.PI * 2; return <circle key={j} cx={r2(x + Math.cos(a) * 9)} cy={r2(y + Math.sin(a) * 9)} r={5} />; })}
+            <circle cx={r2(x)} cy={r2(y)} r={9} />
+          </g>
+        );
+      }) : <ArtPiece id="lilyPads" recolor={mode === 'dark' ? { '#7cc08a': '#6FB07C' } : undefined} />}
     </g>
   );
 }
