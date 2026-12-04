@@ -51,7 +51,7 @@ This file records progress and decisions made during the build so a new session 
 | 44. Driftwood palette, paw print sky, Pond Hop's mud puddle (light) and washtub (dark) | Built Dec 4; waiting for the owner to check it on the phone |
 | 45. Pug + Terrier art and deck in the Deck setting | Built Dec 4 (`src/art/Dog.tsx`, `<Garden kind="dog" suit>`, `npm run art:dog` → `dogArt.ts`; mockups `design/dog-deck/`); waiting for the owner to check it |
 | 46. The Pug + Terrier deck runs the games | Built Dec 4: every screen checked; GARDEN_CAST gained `sleeper` (Home's napping wheaten terrier), `second` (the white terrier: Dominoes, Pond Hop, Checkers' friend) and `king` (Pond Hop's third opponent, the King wheaten terrier); `restingEyes(deck)` keeps dogs' eyes open on Home, About, the icons, Speed and waiting opponents (wins, Aces and sleepers keep their closed eyes); waiting for the owner to check it |
-| 47. Driftwood card backs for every deck, and the dog deck's backs | After 46; mockups first |
+| 47. Driftwood card backs for every deck, and the dog deck's backs | Mockup Dec 4: `design/driftwood-backs/backs.html` (built by `node design/driftwood-backs/build.mjs` from `mockup.tsx`; the drawings in `backs.tsx`, written to move into `src/cards/`): Driftwood shore for every deck (Tide watch for Cats, the Siamese from behind), and Paddle, Princess cushion, First snow, Dog bed, Stick hunt, Koi garden for the dogs; waiting for the owner's choices |
 
 ## Where things stand (Dec 4)
 
