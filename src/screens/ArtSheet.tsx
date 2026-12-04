@@ -25,7 +25,7 @@ import { Board, Marble } from '../games/pondhop/Board';
 import { MARBLE_NAMES, type PondKind } from '../games/pondhop/board';
 import { GAMES } from '../games/registry';
 import { PALETTES, resolveTokens, type Palette } from '../theme/tokens';
-import { CAST, CAT_CAST, gardenCast, SNOW_CAST } from './Gallery';
+import { CAST, CAT_CAST, DOG_CAST, gardenCast, SNOW_CAST } from './Gallery';
 
 const SUIT_TITLE: Record<Suit, string> = { hearts: 'Hearts', diamonds: 'Diamonds', spades: 'Spades', clubs: 'Clubs' };
 const CARD_RANKS: [Rank, string][] = [[1, 'Ace'], [2, 'number cards'], [11, 'Jack'], [12, 'Queen'], [13, 'King']];
@@ -36,6 +36,7 @@ const SOURCE: Record<DeckId, string> = {
   honey: 'src/art/Garden.tsx',
   woodland: 'src/art/Garden.tsx',
   cats: 'src/art/Cat.tsx',
+  dogs: 'src/art/Dog.tsx (the owner\'s drawings)',
 };
 
 function Piece({ section, group, name, note, source, scale, backdrop, children }: {
@@ -63,6 +64,7 @@ function deckCast(deck: DeckId): { name: string; note: string; node: ReactNode }
   const extras =
     deck === 'sea' ? CAST.map((c) => ({ name: c.name, note: c.use, node: <Creature {...c.props} size={64} /> }))
       : deck === 'arctic' ? SNOW_CAST.map((c) => ({ name: c.name, note: c.use, node: <FoxOwl {...c.props} size={64} /> }))
+        : deck === 'dogs' ? DOG_CAST.map((c) => ({ name: c.name, note: c.use, node: <Garden {...c.props} size={64} /> }))
         : deck === 'cats' ? CAT_CAST.map((c) => ({ name: c.name, note: c.use, node: <Garden {...c.props} size={64} /> }))
           : isGardenDeck(deck) ? gardenCast(deck).map((c) => ({ name: c.name, note: c.use, node: <Garden {...c.props} size={64} /> }))
             : [];

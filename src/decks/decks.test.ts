@@ -27,7 +27,7 @@ describe('Bee + Sloth and Mushroom + Moth (PLAN.md)', () => {
     expect(GARDEN_CAST.woodland).toEqual({
       red: 'mushroom', black: 'moth', greeter: 'diamonds', cheer: 'hearts', racer: 'clubs', dealer: 'spades',
     });
-    expect(DECK_IDS.filter(isGardenDeck)).toEqual(['honey', 'woodland', 'cats']);
+    expect(DECK_IDS.filter(isGardenDeck)).toEqual(['honey', 'woodland', 'cats', 'dogs']);
   });
 
   it('uses the planned wording', () => {
@@ -35,9 +35,9 @@ describe('Bee + Sloth and Mushroom + Moth (PLAN.md)', () => {
     expect(DECKS.woodland.names).toEqual({ opponent: 'moth', second: 'toadstool', dealer: 'King moth', friends: 'forest friends' });
   });
 
-  it('gives only the moth and Siamese royals a light face card ink', () => {
+  it('gives only the moth, Siamese and pale dogs\' royals a light face card ink', () => {
     const withInk = DECK_IDS.flatMap((d) => Object.entries(DECKS[d].suits).filter(([, c]) => c.faceInk).map(([s]) => `${d} ${s}`));
-    expect(withInk).toEqual(['woodland spades', 'woodland clubs', 'cats clubs']);
+    expect(withInk).toEqual(['woodland spades', 'woodland clubs', 'cats clubs', 'dogs hearts', 'dogs spades', 'dogs clubs']);
   });
 });
 
@@ -46,5 +46,13 @@ describe('Cats (PLAN.md "Cats deck")', () => {
     expect(GARDEN_CAST.cats).toEqual({ red: 'cat', black: 'cat', greeter: 'hearts', cheer: 'diamonds', racer: 'spades', dealer: 'clubs' });
     expect(DECKS.cats.names).toEqual({ opponent: 'black cat', second: 'orange cat', dealer: 'King Siamese', friends: 'kitty friends' });
     expect(CARD_BACKS.cats).toEqual({ lagoon: 'fishbowl', coral: 'yarn', winter: 'snowDay', honeycomb: 'sunbeam', forest: 'nightProwl', koi: 'koiCats', driftwood: 'fishbowl' });
+  });
+});
+
+describe('Pug + Terrier (PLAN.md "Driftwood palette and the Pug + Terrier deck")', () => {
+  it('is all dogs: the fawn pug greets, cheers and races, and her white terrier deals', () => {
+    expect(GARDEN_CAST.dogs).toEqual({ red: 'dog', black: 'dog', greeter: 'hearts', cheer: 'hearts', racer: 'hearts', dealer: 'spades' });
+    expect(DECKS.dogs.names).toEqual({ opponent: 'pug', second: 'terrier', dealer: 'King terrier', friends: 'puppy pals' });
+    expect(new Set(Object.values(CARD_BACKS.dogs))).toEqual(new Set(['knit']));
   });
 });

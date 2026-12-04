@@ -16,7 +16,7 @@ export type ChessRole = 'pawn' | 'rook' | 'knight' | 'bishop' | 'queen' | 'king'
 export type ChessSide = 'light' | 'dark';
 export const CHESS_ROLES: readonly ChessRole[] = ['pawn', 'rook', 'knight', 'bishop', 'queen', 'king'];
 
-type Species = 'octopus' | 'manta' | 'fox' | 'owl' | 'sloth' | 'bee' | 'mushroom' | 'moth' | 'catLight' | 'catDark';
+type Species = 'octopus' | 'manta' | 'fox' | 'owl' | 'sloth' | 'bee' | 'mushroom' | 'moth' | 'catLight' | 'catDark' | 'pug' | 'terrier';
 
 /** Who plays each side: the deck's two teams, cream for you and ink for the other side. */
 export const CHESS_CAST: Record<DeckId, Record<ChessSide, Species>> = {
@@ -25,11 +25,12 @@ export const CHESS_CAST: Record<DeckId, Record<ChessSide, Species>> = {
   honey: { light: 'sloth', dark: 'bee' },
   woodland: { light: 'mushroom', dark: 'moth' },
   cats: { light: 'catLight', dark: 'catDark' },
+  dogs: { light: 'pug', dark: 'terrier' },
 };
 
 export const SPECIES_NAME: Record<Species, string> = {
   octopus: 'Octopus', manta: 'Manta', fox: 'Fox', owl: 'Owl', sloth: 'Sloth', bee: 'Bee', mushroom: 'Toadstool',
-  moth: 'Moth', catLight: 'Calico', catDark: 'Black cat',
+  moth: 'Moth', catLight: 'Calico', catDark: 'Black cat', pug: 'Pug', terrier: 'Terrier',
 };
 
 /** Where each character's King's crown sits in its viewBox (0 -8 64 68): left, top, right, bottom, measured. */
@@ -38,18 +39,19 @@ const CROWN: Record<Species, [number, number, number, number]> = {
   // The owner's King crown (Nov 22), fitted to each head (gardenParts CROWN_FIT), and on the owner's moth
   sloth: [23.05, -6.8, 40.95, 6.7], bee: [22.05, -0.5, 41.95, 14.5], mushroom: [22, -10.5, 42, 4.6],
   moth: [27.3, 13, 36.5, 19.9], catLight: [22.5, -6.5, 41.5, 7.8], catDark: [22.5, -6.5, 41.5, 7.8],
+  pug: [24.8, -2.3, 39, 8.4], terrier: [21.8, -0.7, 35.2, 9.4],
 };
 
 /** The lowest point of each character, in its viewBox. */
 function bottomOf(s: Species): number {
   if (s === 'octopus' || s === 'manta') return creatureBounds({ kind: s }).bottom;
   if (s === 'fox' || s === 'owl') return foxOwlBounds({ kind: s }).bottom;
-  return { sloth: 60.2, bee: 59, mushroom: 58, moth: 59.7, catLight: 61.4, catDark: 61.4 }[s];
+  return { sloth: 60.2, bee: 59, mushroom: 58, moth: 59.7, catLight: 61.4, catDark: 61.4, pug: 60, terrier: 60 }[s];
 }
 
 /** The owner's drawings are in Illustrator units, four to a viewBox unit; the others are in viewBox units. */
 const ART_UNITS: Record<Species, number> = {
-  octopus: 4, manta: 4, fox: 4, owl: 4, sloth: 1, bee: 1, mushroom: 1, moth: 1, catLight: 1, catDark: 1,
+  octopus: 4, manta: 4, fox: 4, owl: 4, sloth: 1, bee: 1, mushroom: 1, moth: 1, catLight: 1, catDark: 1, pug: 1, terrier: 1,
 };
 
 function Character({ s, hat }: { s: Species; hat?: Hat }) {
@@ -59,6 +61,8 @@ function Character({ s, hat }: { s: Species; hat?: Hat }) {
     case 'fox': return <FoxOwlArt kind="fox" suit="hearts" eyes="happy" hat={hat} />;
     case 'owl': return <FoxOwlArt kind="owl" suit="spades" hat={hat} />;
     case 'mushroom': return <GardenArt kind="mushroom" suit="hearts" hat={hat} grass={false} />;
+    case 'pug': return <GardenArt kind="dog" suit="hearts" eyes="open" hat={hat} />;
+    case 'terrier': return <GardenArt kind="dog" suit="spades" eyes="open" hat={hat} />;
     default: {
       const kind = s === 'catLight' || s === 'catDark' ? 'cat' : s;
       const suit: Suit = s === 'catLight' ? 'diamonds' : s === 'catDark' || s === 'bee' ? 'spades' : s === 'moth' ? 'clubs' : 'hearts';

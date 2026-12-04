@@ -5,8 +5,8 @@ import { KOI_BACKS, type KoiBackStyle } from '../cards/KoiBacks';
 import { PALETTE_BACKS, type PaletteBackStyle } from '../cards/PaletteBacks';
 import type { Palette } from '../theme/tokens';
 
-export type DeckId = 'sea' | 'arctic' | 'honey' | 'woodland' | 'cats';
-export const DECK_IDS: readonly DeckId[] = ['sea', 'arctic', 'honey', 'woodland', 'cats'];
+export type DeckId = 'sea' | 'arctic' | 'honey' | 'woodland' | 'cats' | 'dogs';
+export const DECK_IDS: readonly DeckId[] = ['sea', 'arctic', 'honey', 'woodland', 'cats', 'dogs'];
 
 export interface SuitColors {
   /** Pips, corner suit symbols and badges. */
@@ -170,6 +170,35 @@ export const DECKS: Record<DeckId, DeckStyle> = {
       },
     },
   },
+  // Pug + Terrier (Dec 4, the owner's drawings; PLAN.md "Driftwood palette and the Pug + Terrier deck"): pugs on the red
+  // suits, terriers on the black. The pale dogs have no outline, so their royals sit on deep tints with cream letters, like
+  // the Siamese: deep rose for the fawn pug (5.1:1), deep slate for the white terrier (7.1:1), deep green for the wheaten
+  // (5.4:1); the black pug shows on pale peach (4.8:1). The deep suits' Aces are solid too.
+  dogs: {
+    name: 'Pug + Terrier',
+    blurb: 'Pugs and terriers',
+    names: { opponent: 'pug', second: 'terrier', dealer: 'King terrier', friends: 'puppy pals' },
+    face: '#FDFBF7',
+    border: '#DDD3C6',
+    suits: {
+      hearts: {
+        symbol: '#B03A48', rank: '#A0313F', rankHigh: '#7E2532', ace: { color: '#6E3440', opacity: 1 },
+        tint: '#6E3440', frame: '#D99AA4', creature: '#CCBCAF', faceInk: '#FFFDF5',
+      },
+      diamonds: {
+        symbol: '#AE5220', rank: '#9C471A', rankHigh: '#78360F', ace: { color: '#F0AE78', opacity: 0.3 },
+        tint: '#F5E3CD', frame: '#D6A577', creature: '#6B625C',
+      },
+      spades: {
+        symbol: '#2F3340', rank: '#2F3340', rankHigh: '#2F3340', ace: { color: '#3B4252', opacity: 1 },
+        tint: '#3B4252', frame: '#A3AAC0', creature: '#D8D8D8', faceInk: '#FFFDF5',
+      },
+      clubs: {
+        symbol: '#33493A', rank: '#33493A', rankHigh: '#2A3D30', ace: { color: '#35503F', opacity: 1 },
+        tint: '#35503F', frame: '#9CBFA5', creature: '#E2C59C', faceInk: '#FFFDF5',
+      },
+    },
+  },
 };
 
 /**
@@ -181,6 +210,8 @@ export const GARDEN_CAST = {
   honey: { red: 'sloth', black: 'bee', greeter: 'diamonds', cheer: 'hearts', racer: 'spades', dealer: 'clubs' },
   woodland: { red: 'mushroom', black: 'moth', greeter: 'diamonds', cheer: 'hearts', racer: 'clubs', dealer: 'spades' },
   cats: { red: 'cat', black: 'cat', greeter: 'hearts', cheer: 'diamonds', racer: 'spades', dealer: 'clubs' },
+  // The fawn pug (hearts), the friend's princess, is the star: she waves, cheers and races; her boy, the white terrier, deals
+  dogs: { red: 'dog', black: 'dog', greeter: 'hearts', cheer: 'hearts', racer: 'hearts', dealer: 'spades' },
 } as const;
 export type GardenDeckId = keyof typeof GARDEN_CAST;
 export const isGardenDeck = (deck: DeckId): deck is GardenDeckId => deck in GARDEN_CAST;
@@ -189,7 +220,8 @@ export type CardBackStyle = 'starry' | 'tide' | 'garden' | 'aurora' | 'knit' | '
 
 /**
  * Each deck has one card back per palette (PLAN.md "Card backs follow the palette" and "Card backs for every palette").
- * Driftwood (Dec 4) borrows each deck's Lagoon back until its own backs are made.
+ * Driftwood (Dec 4) borrows each deck's Lagoon back until its own backs are made, and the Pug + Terrier deck shows the
+ * Winter knit (no animals on it) in every palette until its own.
  */
 export const CARD_BACKS: Record<DeckId, Record<Palette, CardBackStyle>> = {
   sea: { lagoon: 'tide', coral: 'garden', winter: 'starry', honeycomb: 'sandy', forest: 'kelp', koi: 'koiSea', driftwood: 'tide' },
@@ -197,6 +229,7 @@ export const CARD_BACKS: Record<DeckId, Record<Palette, CardBackStyle>> = {
   honey: { lagoon: 'lazyLagoon', coral: 'beeGarden', winter: 'hive', honeycomb: 'honeycomb', forest: 'canopy', koi: 'koiHoney', driftwood: 'lazyLagoon' },
   woodland: { lagoon: 'lilyPond', coral: 'fairyRing', winter: 'frosted', honeycomb: 'lamplight', forest: 'glade', koi: 'koiWoodland', driftwood: 'lilyPond' },
   cats: { lagoon: 'fishbowl', coral: 'yarn', winter: 'snowDay', honeycomb: 'sunbeam', forest: 'nightProwl', koi: 'koiCats', driftwood: 'fishbowl' },
+  dogs: { lagoon: 'knit', coral: 'knit', winter: 'knit', honeycomb: 'knit', forest: 'knit', koi: 'knit', driftwood: 'knit' },
 };
 
 export const CARD_BACK_NAMES: Record<CardBackStyle, string> = {

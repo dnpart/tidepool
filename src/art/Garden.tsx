@@ -10,9 +10,10 @@ import { ASPECT, VIEWBOX } from './Creature';
 import { mix } from './color';
 import { Badge, BowTie, Crown, Lash, LightHalf, Mustache, stroke } from './gardenParts';
 import { Cat, isLoafCat } from './Cat';
+import { DogArt } from './Dog';
 import { MOTH_ANCHORS, MOTH_CLOSED_EYES, MOTH_CLUBS, MOTH_SPADES, type MothShape } from './mothArt';
 
-export type GardenKind = 'sloth' | 'bee' | 'mushroom' | 'moth' | 'cat';
+export type GardenKind = 'sloth' | 'bee' | 'mushroom' | 'moth' | 'cat' | 'dog';
 
 export interface GardenProps {
   kind: GardenKind;
@@ -270,10 +271,14 @@ function Moth({ suit, eyes, hat, bowtie }: Drawn) {
   );
 }
 
-const DRAW: Record<GardenKind, (p: Drawn) => React.ReactElement> = { sloth: Sloth, bee: Bee, mushroom: Mushroom, moth: Moth, cat: Cat };
+/** The Pug + Terrier deck's dogs: pugs on hearts and diamonds, terriers on spades and clubs (no badge, like the owner's other art). */
+const Dog = ({ suit, eyes, hat, wave, bowtie }: Drawn) => <DogArt suit={suit} eyes={eyes} hat={hat} wave={wave} bowtie={bowtie} />;
+
+const DRAW: Record<GardenKind, (p: Drawn) => React.ReactElement> = { sloth: Sloth, bee: Bee, mushroom: Mushroom, moth: Moth, cat: Cat, dog: Dog };
 const DEFAULT_EYES: Record<GardenKind, (suit: Suit) => Eyes> = {
   sloth: () => 'happy', bee: () => 'open', mushroom: () => 'happy', moth: () => 'open',
   cat: (suit) => (isLoafCat(suit) ? 'open' : 'happy'),
+  dog: () => 'open',
 };
 
 /** The character drawn in viewBox coordinates, for use inside another SVG. */
@@ -298,10 +303,12 @@ const HEAD_BOX: Partial<Record<GardenKind, { left: number; top: number; w: numbe
   sloth: { left: 12.5, top: 1, w: 39, h: 41 },
   mushroom: { left: 5, top: 2, w: 54, h: 48 },
   cat: { left: 12, top: 6, w: 40, h: 36 },
+  // the fawn pug's head and ears
+  dog: { left: 11, top: 4, w: 42, h: 32 },
 };
 
-/** A happy Hearts sloth's head, toadstool or orange cat's head, `width` wide and centered on (cx, cy), for small icons. */
-export function GardenHeadAt({ kind, cx, cy, width }: { kind: 'sloth' | 'mushroom' | 'cat'; cx: number; cy: number; width: number }) {
+/** A happy Hearts sloth's head, toadstool, orange cat's or fawn pug's head, `width` wide and centered on (cx, cy), for small icons. */
+export function GardenHeadAt({ kind, cx, cy, width }: { kind: 'sloth' | 'mushroom' | 'cat' | 'dog'; cx: number; cy: number; width: number }) {
   const box = HEAD_BOX[kind]!;
   const height = (width * box.h) / box.w;
   return (

@@ -44,6 +44,9 @@ export const CROWN_FIT = {
   cat: { king: [7.8, 19], queen: [7.3, 16.4] },
   // The moth's Queen sits as low as its King, so it covers the bottom of the antennae (the owner, Nov 23)
   moth: { king: [19.9, 9.2], queen: [19.9, 9.2] },
+  // The dogs' crowns sit on the head between the ears, a little smaller than a full head's width (the owner, Dec 2)
+  pug: { king: [8.4, 14.2], queen: [8, 12.2] },
+  terrier: { king: [9.4, 13.4], queen: [9, 11.4] },
 } as const;
 
 /** The owner's Queen or King crown for the suit (from their octopus drawings), fitted to the character's head. */

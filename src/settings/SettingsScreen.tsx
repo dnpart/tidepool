@@ -31,6 +31,15 @@ const SIZE_A_PX: Record<TextSize, number> = { S: 14, M: 18, L: 22, XL: 26 };
 
 /** Each deck's two characters, as in the Settings mockups. */
 function DeckPreview({ deck }: { deck: DeckId }) {
+  if (deck === 'dogs') {
+    // The fawn pug and her white terrier, open-eyed
+    return (
+      <>
+        <Garden kind="dog" suit="hearts" eyes="open" size={48} />
+        <Garden kind="dog" suit="spades" eyes="open" size={48} />
+      </>
+    );
+  }
   if (isGardenDeck(deck)) {
     const { red, black, racer } = GARDEN_CAST[deck];
     return (

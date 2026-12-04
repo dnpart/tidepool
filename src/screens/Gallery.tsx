@@ -126,22 +126,48 @@ export const CAT_CAST: { name: string; use: string; props: GardenProps }[] = [
   { name: 'Sleepy King Siamese', use: 'Blackjack: you lose', props: { kind: 'cat', suit: 'clubs', eyes: 'sleepy', hat: 'king' } },
 ];
 
+/** Every dog in every pose, and who runs the games with the Pug + Terrier deck. */
+const DOG_NAMES: Record<Suit, { name: string; team: string }> = {
+  hearts: { name: 'fawn pug', team: 'Fawn pug, the princess' },
+  diamonds: { name: 'black pug', team: 'Black pug' },
+  spades: { name: 'white terrier', team: 'White terrier, the King' },
+  clubs: { name: 'wheaten terrier', team: 'Wheaten terrier' },
+};
+export const DOG_CAST: { name: string; use: string; props: GardenProps }[] = [
+  ...(['hearts', 'diamonds', 'spades', 'clubs'] as const).flatMap((suit) => {
+    const n = DOG_NAMES[suit].name;
+    const cast: { name: string; use: string; props: GardenProps }[] = [
+      { name: `Happy ${n}`, use: '', props: { kind: 'dog', suit, eyes: 'happy' } },
+      { name: `Open-eyed ${n}`, use: suit === 'hearts' ? 'Speed opponent, playing' : '', props: { kind: 'dog', suit, eyes: 'open' } },
+      { name: `Waving ${n}`, use: suit === 'hearts' ? 'Home greeting, Speed: won this one' : '', props: { kind: 'dog', suit, eyes: 'open', wave: true } },
+      { name: `Sleepy ${n}`, use: suit === 'hearts' ? 'Pause, Tide Pairs win, Home bottom edge' : '', props: { kind: 'dog', suit, eyes: 'sleepy' } },
+      { name: `Jack ${n}`, use: `Jack of ${suit}`, props: { kind: 'dog', suit, eyes: 'open', bowtie: DECKS.dogs.suits[suit].symbol } },
+      { name: `Queen ${n}`, use: `Queen of ${suit}`, props: { kind: 'dog', suit, eyes: 'open', hat: 'queen' } },
+      { name: `King ${n}`, use: suit === 'spades' ? 'Blackjack dealer' : `King of ${suit}`, props: { kind: 'dog', suit, eyes: 'open', hat: 'king' } },
+    ];
+    return cast;
+  }),
+  { name: 'Cheering Queen fawn pug', use: 'Solitaire win', props: { kind: 'dog', suit: 'hearts', eyes: 'happy', hat: 'queen' } },
+  { name: 'Happy King white terrier', use: 'Blackjack: you win', props: { kind: 'dog', suit: 'spades', eyes: 'happy', hat: 'king' } },
+  { name: 'Sleepy King white terrier', use: 'Blackjack: you lose', props: { kind: 'dog', suit: 'spades', eyes: 'sleepy', hat: 'king' } },
+];
+
 const SUIT_TITLE: Record<Suit, string> = { hearts: 'Hearts', diamonds: 'Diamonds', spades: 'Spades', clubs: 'Clubs' };
 
 const FEATURED: { card: CardData; caption: Record<DeckId, string> }[] = [
-  { card: { suit: 'hearts', rank: 1 }, caption: { sea: 'Ace: big buddy', arctic: 'Ace: big buddy', honey: 'Ace: big buddy', woodland: 'Ace: big buddy', cats: 'Ace: big buddy' } },
+  { card: { suit: 'hearts', rank: 1 }, caption: { sea: 'Ace: big buddy', arctic: 'Ace: big buddy', honey: 'Ace: big buddy', woodland: 'Ace: big buddy', cats: 'Ace: big buddy', dogs: 'Ace: big buddy' } },
   {
     card: { suit: 'spades', rank: 4 },
-    caption: { sea: 'Number: peeking manta', arctic: 'Number: peeking owl', honey: 'Number: peeking bee', woodland: 'Number: peeking moth', cats: 'Number: peeking black cat' },
+    caption: { sea: 'Number: peeking manta', arctic: 'Number: peeking owl', honey: 'Number: peeking bee', woodland: 'Number: peeking moth', cats: 'Number: peeking black cat', dogs: 'Number: peeking white terrier' },
   },
   {
     card: { suit: 'clubs', rank: 11 },
-    caption: { sea: 'Jack: manta', arctic: 'Jack: owl in a bow tie', honey: 'Jack: bee in a bow tie', woodland: 'Jack: moth in a bow tie', cats: 'Jack: Siamese in a bow tie' },
+    caption: { sea: 'Jack: manta', arctic: 'Jack: owl in a bow tie', honey: 'Jack: bee in a bow tie', woodland: 'Jack: moth in a bow tie', cats: 'Jack: Siamese in a bow tie', dogs: 'Jack: wheaten terrier in a bow tie' },
   },
-  { card: { suit: 'hearts', rank: 12 }, caption: { sea: 'Queen: pearl crown', arctic: 'Queen: pearl crown', honey: 'Queen: pearl crown', woodland: 'Queen: pearl crown', cats: 'Queen: pearl crown' } },
+  { card: { suit: 'hearts', rank: 12 }, caption: { sea: 'Queen: pearl crown', arctic: 'Queen: pearl crown', honey: 'Queen: pearl crown', woodland: 'Queen: pearl crown', cats: 'Queen: pearl crown', dogs: 'Queen: the princess' } },
   {
     card: { suit: 'spades', rank: 13 },
-    caption: { sea: 'King: manta crown', arctic: 'King: owl crown', honey: 'King: bee crown', woodland: 'King: moth crown', cats: 'King: black cat crown' },
+    caption: { sea: 'King: manta crown', arctic: 'King: owl crown', honey: 'King: bee crown', woodland: 'King: moth crown', cats: 'King: black cat crown', dogs: 'King: white terrier crown' },
   },
 ];
 
@@ -306,6 +332,33 @@ export function Gallery() {
                   <SuitIcon suit={suit} size={16} color={CAT_SUITS[suit].symbol} /> {SUIT_TITLE[suit]}
                 </strong>
                 <span>{CAT_SUITS[suit].team}</span>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <h2 className={styles.heading}>Puppy pals (Pug + Terrier deck)</h2>
+        <div className={styles.cast}>
+          {DOG_CAST.map(({ name, use, props }) => (
+            <figure key={name} className={styles.friend}>
+              <div className={styles.bubble} style={{ background: DECKS.dogs.suits[props.suit].tint }}><Garden {...props} size={76} /></div>
+              <figcaption><strong>{name}</strong>{use && <span>{use}</span>}</figcaption>
+            </figure>
+          ))}
+        </div>
+        <div className={styles.buddies}>
+          {SUITS.map((suit) => (
+            <figure key={suit} className={styles.buddy}>
+              <div className={styles.bubble} style={{ background: DECKS.dogs.suits[suit].tint }}>
+                <Garden kind="dog" suit={suit} eyes="open" size={76} />
+              </div>
+              <figcaption>
+                <strong>
+                  <SuitIcon suit={suit} size={16} color={DECKS.dogs.suits[suit].symbol} /> {SUIT_TITLE[suit]}
+                </strong>
+                <span>{DOG_NAMES[suit].team}</span>
               </figcaption>
             </figure>
           ))}

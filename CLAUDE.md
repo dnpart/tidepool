@@ -49,8 +49,8 @@ This file records progress and decisions made during the build so a new session 
 | 40. Checkers rules | Done (`games/checkers/rules.ts`, `ai.ts`, `storage.ts`, tests) |
 | 41. Checkers screen | Built; waiting for the owner to check it on the phone |
 | 44. Driftwood palette, paw print sky, Pond Hop's mud puddle (light) and washtub (dark) | Built Dec 4; waiting for the owner to check it on the phone |
-| 45. Pug + Terrier art and deck in the Deck setting | Next (its mockup sources, `design/dog-deck/`, and the art import `scripts/dog-art.mjs` are committed with it) |
-| 46. The Pug + Terrier deck runs the games | After 45 |
+| 45. Pug + Terrier art and deck in the Deck setting | Built Dec 4 (`src/art/Dog.tsx`, `<Garden kind="dog" suit>`, `npm run art:dog` → `dogArt.ts`; mockups `design/dog-deck/`); waiting for the owner to check it |
+| 46. The Pug + Terrier deck runs the games | Next: it already does through GARDEN_CAST; check every screen (Dominoes' second opponent is the `greeter`, so both opponents are the fawn pug; Home's bottom edge; the icons' closed eyes) |
 | 47. Driftwood card backs for every deck, and the dog deck's backs | After 46; mockups first |
 
 ## Where things stand (Nov 17, written to start a fresh session)

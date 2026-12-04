@@ -49,6 +49,11 @@ export function contentBounds(kind: Kind, hat?: Hat, suit?: Suit): { top: number
     const dy = suit && isLoafCat(suit) ? 5 : 0;
     return { top: (hat === 'king' ? -6.5 : hat === 'queen' ? -4.4 : 1.5) + dy, bottom: dy ? 61.8 : 61.4 };
   }
+  if (kind === 'dog') {
+    // Pugs (red suits) are shorter than terriers; crowns rise above the ears
+    const pug = suit === 'hearts' || suit === 'diamonds';
+    return { top: hat === 'king' ? (pug ? -2.3 : -0.7) : hat === 'queen' ? (pug ? -0.7 : 0) : pug ? 5.8 : 0, bottom: 60 };
+  }
   return { top: hat === 'king' ? -8 : hat === 'queen' ? -6.7 : -2.2, bottom: 60.5 };
 }
 

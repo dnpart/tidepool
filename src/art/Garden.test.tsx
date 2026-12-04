@@ -10,7 +10,8 @@ import cats from '../../design/garden-mockup/cats.js?raw';
 import { GardenArt, type GardenKind, type GardenProps } from './Garden';
 import { MOTH_CLOSED_EYES, MOTH_CLUBS, MOTH_SPADES } from './mothArt';
 import { FOX_OWL_CELLS, type FoxOwlCellId } from './foxOwlArt';
-import { ROYAL_BOWTIE, ROYAL_CROWNS, ROYAL_MUSTACHE } from './royalArt';
+import { ROYAL_BOWTIE, ROYAL_CROWNS, ROYAL_LASHES, ROYAL_MUSTACHE } from './royalArt';
+import { DOG_SHAPES } from './dogArt';
 
 type MockOptions = { suit: Suit; eyes?: string; hat?: string; wave?: boolean; badgeColor?: string; bowtieColor?: string; grass?: boolean };
 // The mockup is a plain browser script; run it and keep its drawing functions
@@ -45,7 +46,7 @@ function react(props: GardenProps): string {
 
 const SUITS: Record<GardenKind, Suit[]> = {
   sloth: ['hearts', 'diamonds'], bee: ['spades', 'clubs'], mushroom: ['hearts', 'diamonds'], moth: ['clubs', 'spades'],
-  cat: ['hearts', 'diamonds', 'spades', 'clubs'],
+  cat: ['hearts', 'diamonds', 'spades', 'clubs'], dog: ['hearts', 'diamonds', 'spades', 'clubs'],
 };
 const MOCKED: GardenKind[] = ['sloth', 'bee', 'mushroom'];
 const POSES: Omit<GardenProps, 'kind' | 'suit'>[] = [
@@ -81,7 +82,9 @@ describe("every character wears the owner's crowns, bow tie and mustache", () =>
         for (const hat of ['queen', 'king'] as const) {
           const drawn = shapesIn(react({ kind, suit, eyes: 'open', hat }));
           for (const node of ROYAL_CROWNS[hat][suit].nodes) if (node.attrs.d) expect(drawn.has(node.attrs.d), `${hat} crown`).toBe(true);
-          expect(drawn.has(ROYAL_MUSTACHE.nodes[0].attrs.d), 'mustache').toBe(hat === 'king');
+          // The pugs are girls: their Kings wear the crown but no mustache (the owner, Dec 2)
+          const pug = kind === 'dog' && (suit === 'hearts' || suit === 'diamonds');
+          expect(drawn.has(ROYAL_MUSTACHE.nodes[0].attrs.d), 'mustache').toBe(hat === 'king' && !pug);
         }
         const jack = react({ kind, suit, eyes: 'open', bowtie: '#2B3A55' });
         for (const node of ROYAL_BOWTIE.nodes) if (node.attrs.d) expect(shapesIn(jack).has(node.attrs.d), 'bow tie').toBe(true);
@@ -134,6 +137,25 @@ describe("the cats have the fox's eyes, blush and raised paw", () => {
       expect(ears.length).toBeGreaterThan(0);
       const waving = shapesIn(react({ kind: 'cat', suit, eyes: 'open', wave: true }));
       for (const d of ears) expect(waving.has(d)).toBe(false);
+    });
+  }
+});
+
+describe("the dogs are the owner's pug and terrier", () => {
+  const KIND: Record<Suit, 'pug' | 'terrier'> = { hearts: 'pug', diamonds: 'pug', spades: 'terrier', clubs: 'terrier' };
+  for (const suit of SUITS.dog) {
+    it(`${suit}: the owner's shapes as drawn, lashes only on the Queen, the fox's pads on a raised paw`, () => {
+      const shapes = DOG_SHAPES[KIND[suit]];
+      const open = shapesIn(react({ kind: 'dog', suit, eyes: 'open' }));
+      for (const s of shapes) if (s.d) expect(open.has(s.d), s.role).toBe(true);
+      const lash = ROYAL_LASHES.left.nodes[0].attrs.d;
+      expect(shapesIn(react({ kind: 'dog', suit, eyes: 'open', hat: 'queen' })).has(lash)).toBe(true);
+      expect(shapesIn(react({ kind: 'dog', suit, eyes: 'open', hat: 'king' })).has(lash)).toBe(false);
+      expect(open.has(lash)).toBe(false);
+      const pads = FOX_OWL_CELLS.Waving_fox.nodes.filter((n) => n.attrs.fill === '#d1808b' && n.box[1] > 20);
+      const waving = react({ kind: 'dog', suit, eyes: 'open', wave: true });
+      for (const n of pads) if (n.attrs.d) expect(shapesIn(waving).has(n.attrs.d)).toBe(true);
+      expect(react({ kind: 'dog', suit, eyes: 'open' })).not.toContain('#d1808b');
     });
   }
 });
