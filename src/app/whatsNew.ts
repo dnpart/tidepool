@@ -19,6 +19,7 @@ export const UPDATES: Update[] = [
       'Pug + Terrier: the white terrier is your second opponent in Dominoes and Pond Hop, and the dogs keep their eyes open on Home and the game icons.',
       'Home: the character waving hello now stays while the tips change.',
       'New card backs: Driftwood shore for every deck, and Pug + Terrier backs for every palette, from a pug paddling in a swim ring to a princess on her cushion.',
+      'Driftwood card backs: a softer sun.',
     ],
   },
   {

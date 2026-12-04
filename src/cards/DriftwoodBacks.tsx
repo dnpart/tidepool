@@ -111,9 +111,14 @@ function DriftwoodShore({ back, detailed }: { back: DriftwoodBackStyle; detailed
   const cat = detailed ? 0.7 : 0.82;
   return (
     <>
-      <circle cx={detailed ? 104 : 70} cy={detailed ? 54 : 58} r={detailed ? 22 : 30} fill="#F1EBDF" opacity={0.1} />
-      <circle cx={detailed ? 104 : 70} cy={detailed ? 54 : 58} r={detailed ? 15 : 21} fill="#F1EBDF" opacity={0.12} />
-      <circle cx={detailed ? 104 : 70} cy={detailed ? 54 : 58} r={detailed ? 9 : 13} fill="#F1EBDF" opacity={0.9} />
+      {/* A soft, low sun: a warm glow fading out at its edge, with no hard disk (the owner, Dec 4: the bright one was too
+          harsh; a faint disk looked like a hole) */}
+      <radialGradient id={`${uid}-sun`}>
+        <stop offset="0" stopColor="#F1EBDF" stopOpacity={0.5} />
+        <stop offset="0.35" stopColor="#F1EBDF" stopOpacity={0.32} />
+        <stop offset="1" stopColor="#F1EBDF" stopOpacity={0} />
+      </radialGradient>
+      <circle cx={detailed ? 104 : 70} cy={detailed ? 54 : 58} r={detailed ? 18 : 24} fill={`url(#${uid}-sun)`} />
       {detailed && <><Gull x={34} y={40} /><Gull x={52} y={30} s={0.7} /><Gull x={82} y={46} s={0.8} /></>}
       <rect x={0} y={sea} width={140} height={60} fill={SEA_DEEP} />
       <path d={`M0 ${sea + 8} C30 ${sea + 4} 60 ${sea + 11} 140 ${sea + 6} L140 ${shore} L0 ${shore} Z`} fill={SEA} />
