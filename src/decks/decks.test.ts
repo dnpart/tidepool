@@ -4,19 +4,19 @@ import { PALETTES } from '../theme/tokens';
 
 describe('card backs follow the palette (PLAN.md)', () => {
   it('matches the approved table', () => {
-    expect(CARD_BACKS.sea).toEqual({ lagoon: 'tide', coral: 'garden', winter: 'starry', honeycomb: 'sandy', forest: 'kelp', koi: 'koiSea', driftwood: 'tide' });
-    expect(CARD_BACKS.arctic).toEqual({ lagoon: 'aurora', coral: 'knit', winter: 'snowfall', honeycomb: 'den', forest: 'pines', koi: 'koiArctic', driftwood: 'aurora' });
+    expect(CARD_BACKS.sea).toEqual({ lagoon: 'tide', coral: 'garden', winter: 'starry', honeycomb: 'sandy', forest: 'kelp', koi: 'koiSea', driftwood: 'driftSea' });
+    expect(CARD_BACKS.arctic).toEqual({ lagoon: 'aurora', coral: 'knit', winter: 'snowfall', honeycomb: 'den', forest: 'pines', koi: 'koiArctic', driftwood: 'driftArctic' });
     expect(CARD_BACKS.honey).toEqual({
-      lagoon: 'lazyLagoon', coral: 'beeGarden', winter: 'hive', honeycomb: 'honeycomb', forest: 'canopy', koi: 'koiHoney', driftwood: 'lazyLagoon',
+      lagoon: 'lazyLagoon', coral: 'beeGarden', winter: 'hive', honeycomb: 'honeycomb', forest: 'canopy', koi: 'koiHoney', driftwood: 'driftHoney',
     });
     expect(CARD_BACKS.woodland).toEqual({
-      lagoon: 'lilyPond', coral: 'fairyRing', winter: 'frosted', honeycomb: 'lamplight', forest: 'glade', koi: 'koiWoodland', driftwood: 'lilyPond',
+      lagoon: 'lilyPond', coral: 'fairyRing', winter: 'frosted', honeycomb: 'lamplight', forest: 'glade', koi: 'koiWoodland', driftwood: 'driftWoodland',
     });
   });
 
   it('gives every deck and palette its own named back', () => {
     const backs = DECK_IDS.flatMap((deck) => PALETTES.map((palette) => CARD_BACKS[deck][palette]));
-    expect(new Set(backs).size).toBe(30);
+    expect(new Set(backs).size).toBe(42);
     for (const back of backs) expect(CARD_BACK_NAMES[back]).toBeTruthy();
   });
 });
@@ -51,7 +51,7 @@ describe('Cats (PLAN.md "Cats deck")', () => {
       king: 'clubs',
     });
     expect(DECKS.cats.names).toEqual({ opponent: 'black cat', second: 'orange cat', dealer: 'King Siamese', friends: 'kitty friends' });
-    expect(CARD_BACKS.cats).toEqual({ lagoon: 'fishbowl', coral: 'yarn', winter: 'snowDay', honeycomb: 'sunbeam', forest: 'nightProwl', koi: 'koiCats', driftwood: 'fishbowl' });
+    expect(CARD_BACKS.cats).toEqual({ lagoon: 'fishbowl', coral: 'yarn', winter: 'snowDay', honeycomb: 'sunbeam', forest: 'nightProwl', koi: 'koiCats', driftwood: 'driftCats' });
   });
 });
 
@@ -62,7 +62,10 @@ describe('Pug + Terrier (PLAN.md "Driftwood palette and the Pug + Terrier deck")
       king: 'clubs',
     });
     expect(DECKS.dogs.names).toEqual({ opponent: 'pug', second: 'terrier', dealer: 'King terrier', friends: 'puppy pals' });
-    expect(new Set(Object.values(CARD_BACKS.dogs))).toEqual(new Set(['knit']));
+    expect(CARD_BACKS.dogs).toEqual({
+      lagoon: 'paddle', coral: 'cushion', winter: 'firstSnow', honeycomb: 'dogBed', forest: 'stickHunt', koi: 'koiDogs', driftwood: 'driftDogs',
+    });
+    expect(CARD_BACK_NAMES.driftCats).toBe('Tide watch');
   });
 
   it('never seats the same dog twice at a table, nor on Home', () => {

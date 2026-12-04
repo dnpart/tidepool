@@ -1,7 +1,14 @@
-// Mockup (Dec 4): the new card backs for the owner, step 4 of the Pug + Terrier and Driftwood work. Built into
-// backs.html by `node design/driftwood-backs/build.mjs`; backs.tsx holds the drawings.
+// Mockup (Dec 4): the new card backs for the owner, step 4 of the Pug + Terrier and Driftwood work (approved, with
+// Paddle's ripples moved under the pug). Built into backs.html by `node design/driftwood-backs/build.mjs`; the drawings
+// are the app's own, src/cards/DriftwoodBacks.tsx and KoiBacks.tsx.
 import { createRoot } from 'react-dom/client';
-import { NEW_BACKS, NewBackCard, type NewBack } from './backs';
+import { CardBack } from '../../src/cards/CardBack';
+import { CARD_BACK_NAMES, type CardBackStyle } from '../../src/decks/decks';
+import { SettingsProvider } from '../../src/settings/SettingsContext';
+
+type NewBack = CardBackStyle;
+const NewBackCard = ({ back, width }: { back: NewBack; width: number }) => <CardBack back={back} width={width} />;
+const NEW_BACKS = Object.fromEntries(Object.entries(CARD_BACK_NAMES).map(([k, name]) => [k, { name }])) as Record<NewBack, { name: string }>;
 
 const DRIFT: [NewBack, string][] = [
   ['driftSea', 'Octo + Manta'], ['driftArctic', 'Fox + Owl'], ['driftHoney', 'Bee + Sloth'],
@@ -53,4 +60,4 @@ function App() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(<SettingsProvider><App /></SettingsProvider>);

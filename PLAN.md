@@ -1325,7 +1325,13 @@ A hop leaves nine paw prints trotting across with the marble (fading slowly in t
 rain puddle or a few bubbles floating off in the tub. Sounds: the honey pond's gloop in the mud, the splash in the tub.
 A third idea, a braided rag rug, was turned down.
 
-**Card backs:** until its own are made (a later step), Driftwood shows each deck's Lagoon back.
+**Card backs** (step 4, Dec 4, the owner approved the mockup `design/driftwood-backs/backs.html`): Driftwood shore for every
+deck, a pebble beach at dusk in stone grays and seafoam with gulls and a pale sun, the deck's friend on a driftwood log
+(the Cats deck's Siamese seen from behind reaching for a low gull: Tide watch). The Pug + Terrier deck's own backs, each
+on its palette's usual ground: Paddle (Lagoon: the fawn pug in a swim ring, a tennis ball), Princess cushion (Coral Reef:
+the fawn pug Queen on a tasseled pillow, hearts), First snow (Winter: the wheaten terrier in a red scarf), Dog bed
+(Honeycomb: the fawn pug and the white terrier in one bed, lamplight, a bone biscuit), Stick hunt (Forest: the white
+terrier, a stick, ferns, fireflies), Koi garden (the fawn pug on the rock) and Driftwood shore.
 
 **Pug + Terrier deck** (next steps; the owner's drawings, `design/art-export/Terrier.svg`): pugs are the red team and
 girls, terriers the black team and boys. Hearts: the fawn pug as drawn, the princess (heart blush). Diamonds: a black pug

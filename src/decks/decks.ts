@@ -1,6 +1,7 @@
 // Everything that differs between the two decks (PLAN.md "Decks" and "Fox + Owl card colors"), so a later deck is
 // one new entry. Game rules only care about red and black teams, which both decks share.
 import type { Suit } from '../cards/deck';
+import { DRIFTWOOD_BACKS, type DriftwoodBackStyle } from '../cards/DriftwoodBacks';
 import { KOI_BACKS, type KoiBackStyle } from '../cards/KoiBacks';
 import { PALETTE_BACKS, type PaletteBackStyle } from '../cards/PaletteBacks';
 import type { Palette } from '../theme/tokens';
@@ -226,20 +227,20 @@ export type GardenPart = 'greeter' | 'cheer' | 'racer' | 'sleeper' | 'dealer' | 
  */
 export const restingEyes = (deck: DeckId) => (deck === 'dogs' ? 'open' : 'happy') as 'open' | 'happy';
 
-export type CardBackStyle = 'starry' | 'tide' | 'garden' | 'aurora' | 'knit' | 'snowfall' | PaletteBackStyle | KoiBackStyle;
+export type CardBackStyle = 'starry' | 'tide' | 'garden' | 'aurora' | 'knit' | 'snowfall' | PaletteBackStyle | KoiBackStyle | DriftwoodBackStyle;
 
 /**
  * Each deck has one card back per palette (PLAN.md "Card backs follow the palette" and "Card backs for every palette").
- * Driftwood (Dec 4) borrows each deck's Lagoon back until its own backs are made, and the Pug + Terrier deck shows the
- * Winter knit (no animals on it) in every palette until its own.
+ * Driftwood (Dec 4) has Driftwood shore for every deck (Tide watch for Cats), and the Pug + Terrier deck its own back in
+ * every palette (DriftwoodBacks.tsx; Koi garden in KoiBacks.tsx).
  */
 export const CARD_BACKS: Record<DeckId, Record<Palette, CardBackStyle>> = {
-  sea: { lagoon: 'tide', coral: 'garden', winter: 'starry', honeycomb: 'sandy', forest: 'kelp', koi: 'koiSea', driftwood: 'tide' },
-  arctic: { lagoon: 'aurora', coral: 'knit', winter: 'snowfall', honeycomb: 'den', forest: 'pines', koi: 'koiArctic', driftwood: 'aurora' },
-  honey: { lagoon: 'lazyLagoon', coral: 'beeGarden', winter: 'hive', honeycomb: 'honeycomb', forest: 'canopy', koi: 'koiHoney', driftwood: 'lazyLagoon' },
-  woodland: { lagoon: 'lilyPond', coral: 'fairyRing', winter: 'frosted', honeycomb: 'lamplight', forest: 'glade', koi: 'koiWoodland', driftwood: 'lilyPond' },
-  cats: { lagoon: 'fishbowl', coral: 'yarn', winter: 'snowDay', honeycomb: 'sunbeam', forest: 'nightProwl', koi: 'koiCats', driftwood: 'fishbowl' },
-  dogs: { lagoon: 'knit', coral: 'knit', winter: 'knit', honeycomb: 'knit', forest: 'knit', koi: 'knit', driftwood: 'knit' },
+  sea: { lagoon: 'tide', coral: 'garden', winter: 'starry', honeycomb: 'sandy', forest: 'kelp', koi: 'koiSea', driftwood: 'driftSea' },
+  arctic: { lagoon: 'aurora', coral: 'knit', winter: 'snowfall', honeycomb: 'den', forest: 'pines', koi: 'koiArctic', driftwood: 'driftArctic' },
+  honey: { lagoon: 'lazyLagoon', coral: 'beeGarden', winter: 'hive', honeycomb: 'honeycomb', forest: 'canopy', koi: 'koiHoney', driftwood: 'driftHoney' },
+  woodland: { lagoon: 'lilyPond', coral: 'fairyRing', winter: 'frosted', honeycomb: 'lamplight', forest: 'glade', koi: 'koiWoodland', driftwood: 'driftWoodland' },
+  cats: { lagoon: 'fishbowl', coral: 'yarn', winter: 'snowDay', honeycomb: 'sunbeam', forest: 'nightProwl', koi: 'koiCats', driftwood: 'driftCats' },
+  dogs: { lagoon: 'paddle', coral: 'cushion', winter: 'firstSnow', honeycomb: 'dogBed', forest: 'stickHunt', koi: 'koiDogs', driftwood: 'driftDogs' },
 };
 
 export const CARD_BACK_NAMES: Record<CardBackStyle, string> = {
@@ -247,6 +248,7 @@ export const CARD_BACK_NAMES: Record<CardBackStyle, string> = {
   aurora: 'Northern lights', knit: 'Winter knit', snowfall: 'Snowfall',
   ...(Object.fromEntries(Object.entries(PALETTE_BACKS).map(([k, v]) => [k, v.name])) as Record<PaletteBackStyle, string>),
   ...(Object.fromEntries(Object.entries(KOI_BACKS).map(([k, v]) => [k, v.name])) as Record<KoiBackStyle, string>),
+  ...(Object.fromEntries(Object.entries(DRIFTWOOD_BACKS).map(([k, v]) => [k, v.name])) as Record<DriftwoodBackStyle, string>),
 };
 
 /** CSS variables for rank text, set on <html> by ThemeProvider for every deck, so any card can read its own. */

@@ -1,6 +1,6 @@
 // Koi Garden's card backs (Nov 4): one scene for every deck, a koi pond at dusk with the deck's own friend sitting on a
 // rock at its edge (the calico in the Cats deck, which the palette was made for). New art, like the rest, for the owner
-// to redraw. Coordinates are on the 140×196 reference card; `detailed` is false at play size (under 80px wide).
+// to redraw. The Pug + Terrier deck's (Dec 4) has the fawn pug. Coordinates are on the 140×196 reference card; `detailed` is false at play size (under 80px wide).
 import { ASPECT, CreatureAt } from '../art/Creature';
 import { FoxOwlAt } from '../art/FoxOwl';
 import { CatFromBehind } from '../art/Cat';
@@ -9,7 +9,7 @@ import { GardenAt } from '../art/Garden';
 import { useId } from 'react';
 import { KoiFish, Petal } from '../art/KoiGarden';
 
-export type KoiBackStyle = 'koiSea' | 'koiArctic' | 'koiHoney' | 'koiWoodland' | 'koiCats';
+export type KoiBackStyle = 'koiSea' | 'koiArctic' | 'koiHoney' | 'koiWoodland' | 'koiCats' | 'koiDogs';
 
 const BG = '#1F4A47';
 const BORDER = 'rgba(243,222,214,.55)';
@@ -19,6 +19,7 @@ export const KOI_BACKS: Record<KoiBackStyle, { name: string; bg: string; border:
   koiHoney: { name: 'Koi garden', bg: BG, border: BORDER },
   koiWoodland: { name: 'Koi garden', bg: BG, border: BORDER },
   koiCats: { name: 'Koi watch', bg: BG, border: BORDER },
+  koiDogs: { name: 'Koi garden', bg: BG, border: BORDER },
 };
 
 /** A cherry petal centered on (x, y). */
@@ -36,6 +37,8 @@ function Friend({ back, place }: { back: KoiBackStyle; place: { x: number; y: nu
     case 'koiHoney': return <GardenAt kind="sloth" suit="hearts" eyes="happy" {...place} />;
     case 'koiWoodland': return <GardenAt kind="mushroom" suit="hearts" eyes="happy" {...place} />;
     case 'koiCats': return <GardenAt kind="cat" suit="diamonds" eyes="happy" {...place} />;
+    // The fawn pug keeps her eyes open (Dec 4)
+    case 'koiDogs': return <GardenAt kind="dog" suit="hearts" eyes="open" {...place} />;
   }
 }
 

@@ -1,24 +1,25 @@
-// Mockup (Dec 4, step 4 of the Pug + Terrier and Driftwood work): the new card backs. Driftwood shore, one scene for
-// every deck (each deck's friend on a driftwood log on a pebble beach at dusk; the cats seen from behind, as on every
-// Cats back), and the Pug + Terrier deck's own back for each of the other palettes. Coordinates are on the 140×196
-// reference card; `detailed` is false at play size (under 80px wide). Written to move into src/cards/ once approved.
+// Driftwood's card backs (Dec 4, PLAN.md "Driftwood palette and the Pug + Terrier deck", step 4): Driftwood shore, one
+// scene for every deck (each deck's friend on a driftwood log on a pebble beach at dusk; the Cats deck's Siamese seen from
+// behind, as on every Cats back, reaching for a gull: Tide watch), and the Pug + Terrier deck's own back for the other
+// palettes (its Koi garden is in KoiBacks.tsx). The owner approved the mockup (design/driftwood-backs/backs.html), with
+// Paddle's ripples moved under the pug and the ring. Coordinates are on the 140×196 reference card; `detailed` is false
+// at play size (under 80px wide).
 import { useId } from 'react';
-import { ASPECT, CreatureAt, VIEWBOX } from '../../src/art/Creature';
-import { FoxOwlAt } from '../../src/art/FoxOwl';
-import { GardenAt } from '../../src/art/Garden';
-import { CatFromBehind } from '../../src/art/Cat';
-import { CAT_BACK_PAW } from '../../src/art/catBackArt';
-import { Crystal } from '../../src/art/Crystal';
-import { KoiFish, Petal } from '../../src/art/KoiGarden';
-import { hexPath } from '../../src/sky/stars';
+import { ASPECT, CreatureAt, VIEWBOX } from '../art/Creature';
+import { FoxOwlAt } from '../art/FoxOwl';
+import { GardenAt } from '../art/Garden';
+import { CatFromBehind } from '../art/Cat';
+import { CAT_BACK_PAW } from '../art/catBackArt';
+import { Crystal } from '../art/Crystal';
+import { hexPath } from '../sky/stars';
 
-export type NewBack =
+export type DriftwoodBackStyle =
   | 'driftSea' | 'driftArctic' | 'driftHoney' | 'driftWoodland' | 'driftCats' | 'driftDogs'
-  | 'paddle' | 'cushion' | 'firstSnow' | 'dogBed' | 'stickHunt' | 'koiDogs';
+  | 'paddle' | 'cushion' | 'firstSnow' | 'dogBed' | 'stickHunt';
 
 const DRIFT_BG = '#4A4744';
 const DRIFT_BORDER = 'rgba(234,244,241,.5)';
-export const NEW_BACKS: Record<NewBack, { name: string; bg: string; border: string }> = {
+export const DRIFTWOOD_BACKS: Record<DriftwoodBackStyle, { name: string; bg: string; border: string }> = {
   driftSea: { name: 'Driftwood shore', bg: DRIFT_BG, border: DRIFT_BORDER },
   driftArctic: { name: 'Driftwood shore', bg: DRIFT_BG, border: DRIFT_BORDER },
   driftHoney: { name: 'Driftwood shore', bg: DRIFT_BG, border: DRIFT_BORDER },
@@ -30,7 +31,6 @@ export const NEW_BACKS: Record<NewBack, { name: string; bg: string; border: stri
   firstSnow: { name: 'First snow', bg: '#1F4775', border: 'rgba(220,235,250,.55)' },
   dogBed: { name: 'Dog bed', bg: '#6E4A2C', border: 'rgba(242,179,61,.55)' },
   stickHunt: { name: 'Stick hunt', bg: '#12301F', border: 'rgba(220,240,214,.45)' },
-  koiDogs: { name: 'Koi garden', bg: '#1F4A47', border: 'rgba(243,222,214,.55)' },
 };
 
 /** Top-left for a character `size` wide centered on cx with the bottom of its viewBox on `bottom`. */
@@ -93,7 +93,7 @@ function LowGull({ x, y }: { x: number; y: number }) {
   );
 }
 
-function DriftFriend({ back, place }: { back: NewBack; place: Place }) {
+function DriftFriend({ back, place }: { back: DriftwoodBackStyle; place: Place }) {
   switch (back) {
     case 'driftSea': return <CreatureAt kind="octopus" color="#EE8C9E" eyes="happy" {...place} />;
     case 'driftArctic': return <FoxOwlAt kind="fox" suit="hearts" eyes="happy" {...place} />;
@@ -103,7 +103,7 @@ function DriftFriend({ back, place }: { back: NewBack; place: Place }) {
   }
 }
 
-function DriftwoodShore({ back, detailed }: { back: NewBack; detailed: boolean }) {
+function DriftwoodShore({ back, detailed }: { back: DriftwoodBackStyle; detailed: boolean }) {
   const uid = useId().replace(/:/g, '');
   const sea = detailed ? 92 : 104;
   const shore = detailed ? 128 : 140;
@@ -172,11 +172,12 @@ function Paddle({ detailed }: { detailed: boolean }) {
       {ring('back')}
       <Pug place={place} />
       <path d={`M0 ${water} C20 ${water - 3} 40 ${water + 3} 70 ${water} S120 ${water - 3} 140 ${water} L140 196 L0 196 Z`} fill="#1C5560" />
-      {ring('front')}
+      {/* Ripples spread on the water round the ring: only their near halves, under the ring and the pug */}
       <g fill="none" stroke="#CFE8E1" strokeWidth={detailed ? 1.2 : 1.8} opacity={0.6}>
-        <ellipse cx={70} cy={water + 6} rx={rx + 10} ry={ry + 4} />
-        {detailed && <ellipse cx={70} cy={water + 10} rx={rx + 22} ry={ry + 8} opacity={0.6} />}
+        <path d={`M${70 - rx - 10} ${water + 4} A${rx + 10} ${ry + 4} 0 0 0 ${70 + rx + 10} ${water + 4}`} />
+        {detailed && <path d={`M${70 - rx - 22} ${water + 6} A${rx + 22} ${ry + 8} 0 0 0 ${70 + rx + 22} ${water + 6}`} opacity={0.6} />}
       </g>
+      {ring('front')}
       {detailed && (
         <>
           <circle cx={114} cy={water + 22} r={6} fill="#D7E36A" />
@@ -338,62 +339,13 @@ function StickHunt({ detailed }: { detailed: boolean }) {
   );
 }
 
-// ---------- Koi garden, with the fawn pug on the rock (Pug + Terrier, Koi Garden) ----------
-
-function PetalAt({ x, y, r, s = 1 }: { x: number; y: number; r: number; s?: number }) {
-  return <g transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`}><Petal color="#F4B8C4" opacity={0.85} /></g>;
-}
-
-function KoiDogs({ detailed }: { detailed: boolean }) {
-  const rockY = detailed ? 178 : 180;
-  return (
-    <>
-      <circle cx={70} cy={detailed ? 110 : 104} r={detailed ? 58 : 66} fill="#2A6159" />
-      {detailed ? (
-        <>
-          <KoiFish kind="kohaku" x={46} y={100} a={20} s={26} />
-          <KoiFish kind="orange" x={110} y={122} a={160} s={20} />
-          <path d="M104 78 m-8 0 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0 Z M104 78 L101.5 70 L106.5 70 Z" fill="#7CC08A" fillRule="evenodd" />
-          <PetalAt x={28} y={32} r={20} /><PetalAt x={112} y={24} r={-30} s={0.9} /><PetalAt x={84} y={50} r={70} s={0.8} />
-          <PetalAt x={22} y={72} r={140} s={0.9} /><PetalAt x={120} y={98} r={10} s={0.8} />
-        </>
-      ) : (
-        <KoiFish kind="kohaku" x={70} y={88} a={0} s={40} />
-      )}
-      <ellipse cx={70} cy={rockY + 2} rx={detailed ? 46 : 54} ry={detailed ? 14 : 16} fill="#9EA39C" />
-      <ellipse cx={70} cy={rockY - 1} rx={detailed ? 42 : 50} ry={detailed ? 11 : 13} fill="#C3C6C0" />
-      <Pug place={standing(70, rockY + 2, detailed ? 62 : 74)} />
-    </>
-  );
-}
-
-export function NewBackArt({ back, detailed }: { back: NewBack; detailed: boolean }) {
+export function DriftwoodBack({ back, detailed }: { back: DriftwoodBackStyle; detailed: boolean }) {
   switch (back) {
     case 'paddle': return <Paddle detailed={detailed} />;
     case 'cushion': return <Cushion detailed={detailed} />;
     case 'firstSnow': return <FirstSnow detailed={detailed} />;
     case 'dogBed': return <DogBed detailed={detailed} />;
     case 'stickHunt': return <StickHunt detailed={detailed} />;
-    case 'koiDogs': return <KoiDogs detailed={detailed} />;
     default: return <DriftwoodShore back={back} detailed={detailed} />;
   }
-}
-
-/** The card's frame, as CardBack draws it. */
-export function NewBackCard({ back, width }: { back: NewBack; width: number }) {
-  const clip = useId().replace(/:/g, '');
-  const s = 140 / width;
-  const compact = width < 80;
-  const { bg, border } = NEW_BACKS[back];
-  const inset = compact ? 4 * s : 8;
-  return (
-    <svg width={width} height={(width * 196) / 140} viewBox="0 0 140 196" role="img" aria-label={`Face-down card, ${NEW_BACKS[back].name}`}>
-      <defs><clipPath id={clip}><rect width={140} height={196} rx={compact ? 8 * s : 14} /></clipPath></defs>
-      <g clipPath={`url(#${clip})`}>
-        <rect width={140} height={196} fill={bg} />
-        <NewBackArt back={back} detailed={!compact} />
-      </g>
-      <rect x={inset} y={inset} width={140 - 2 * inset} height={196 - 2 * inset} rx={compact ? 5 * s : 9} fill="none" stroke={border} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
 }

@@ -51,13 +51,13 @@ This file records progress and decisions made during the build so a new session 
 | 44. Driftwood palette, paw print sky, Pond Hop's mud puddle (light) and washtub (dark) | Built Dec 4; waiting for the owner to check it on the phone |
 | 45. Pug + Terrier art and deck in the Deck setting | Built Dec 4 (`src/art/Dog.tsx`, `<Garden kind="dog" suit>`, `npm run art:dog` → `dogArt.ts`; mockups `design/dog-deck/`); waiting for the owner to check it |
 | 46. The Pug + Terrier deck runs the games | Built Dec 4: every screen checked; GARDEN_CAST gained `sleeper` (Home's napping wheaten terrier), `second` (the white terrier: Dominoes, Pond Hop, Checkers' friend) and `king` (Pond Hop's third opponent, the King wheaten terrier); `restingEyes(deck)` keeps dogs' eyes open on Home, About, the icons, Speed and waiting opponents (wins, Aces and sleepers keep their closed eyes); waiting for the owner to check it |
-| 47. Driftwood card backs for every deck, and the dog deck's backs | Mockup Dec 4: `design/driftwood-backs/backs.html` (built by `node design/driftwood-backs/build.mjs` from `mockup.tsx`; the drawings in `backs.tsx`, written to move into `src/cards/`): Driftwood shore for every deck (Tide watch for Cats, the Siamese from behind), and Paddle, Princess cushion, First snow, Dog bed, Stick hunt, Koi garden for the dogs; waiting for the owner's choices |
+| 47. Driftwood card backs for every deck, and the dog deck's backs | Built Dec 4 after the owner approved the mockup (`design/driftwood-backs/backs.html`, now drawn from the app's own code): `src/cards/DriftwoodBacks.tsx` (`DRIFTWOOD_BACKS`: Driftwood shore `drift<Deck>`, Tide watch `driftCats`; Paddle, Princess cushion, First snow, Dog bed, Stick hunt) and `koiDogs` in `KoiBacks.tsx`; all 42 deck-and-palette backs differ now; waiting for the owner to check it on the phone |
 
 ## Where things stand (Dec 4)
 
 The owner is building the Pug + Terrier deck and the Driftwood palette (phases 44–47) as a gift for a friend; read
-PLAN.md "Driftwood palette and the Pug + Terrier deck" first. Steps 1 (44), 2 (45) and 3 (46) are live; the owner checks each on
-the phone, then step 4 (47: card backs, mockups first). Also live Dec 4: the
+PLAN.md "Driftwood palette and the Pug + Terrier deck" first. Steps 1 to 4 (44–47) are live; the owner checks each on the phone. The
+art export (`npm run art:export`) doesn't have the new backs yet; re-export file 06 with `--only` if the owner asks for them. Also live Dec 4: the
 waving character stays beside every tip on Home. Nothing is uncommitted.
 
 ## Where things stand (Nov 17, written to start a fresh session)
