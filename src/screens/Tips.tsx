@@ -51,22 +51,29 @@ export function tipsFor(installed: boolean): Tip[] {
 const isInstalled = () =>
   typeof matchMedia !== 'undefined' && matchMedia('(display-mode: standalone)').matches;
 
-/** The greeting that has always opened Home; the first slide, and all of the box when tips are hidden. */
-function Greeting() {
+/**
+ * The deck's character waving hello. It stays beside the messages while they change (the owner, Dec 4: it used to
+ * leave with the greeting slide).
+ */
+function Waver() {
   const { octo } = useTheme();
   return (
-    <div className={styles.greetingSlide}>
-      <DeckCreature
-        sea={{ kind: 'octopus', color: octo, eyes: 'open', wave: true }}
-        arctic={{ kind: 'fox', suit: 'diamonds', wave: true }}
-        garden={{ team: 'greeter', eyes: 'open', wave: true }}
-        size={100}
-        className={styles.waver}
-      />
-      <div className={styles.greetingText}>
-        <h2 className={styles.greetingTitle}>What sounds nice right now?</h2>
-        <p className={styles.greetingSub}>No timers unless you want them.</p>
-      </div>
+    <DeckCreature
+      sea={{ kind: 'octopus', color: octo, eyes: 'open', wave: true }}
+      arctic={{ kind: 'fox', suit: 'diamonds', wave: true }}
+      garden={{ team: 'greeter', eyes: 'open', wave: true }}
+      size={84}
+      className={styles.waver}
+    />
+  );
+}
+
+/** The greeting that has always opened Home; the first slide, and all of the box when tips are hidden. */
+function Greeting() {
+  return (
+    <div className={styles.greetingText}>
+      <h2 className={styles.greetingTitle}>What sounds nice right now?</h2>
+      <p className={styles.greetingSub}>No timers unless you want them.</p>
     </div>
   );
 }
@@ -113,7 +120,10 @@ export function Tips() {
   if (!settings.showTips) {
     return (
       <section className={`${styles.box} ${styles.plain}`} aria-label="Welcome">
-        <Greeting />
+        <div className={styles.stage}>
+          <Waver />
+          <Greeting />
+        </div>
         <Glider />
       </section>
     );
@@ -145,6 +155,8 @@ export function Tips() {
       onPointerEnter={(e) => e.pointerType === 'mouse' && setHovered(true)}
       onPointerLeave={(e) => e.pointerType === 'mouse' && setHovered(false)}
     >
+      <div className={styles.stage}>
+      <Waver />
       <div
         className={styles.slides}
         aria-live={running ? 'off' : 'polite'}
@@ -174,6 +186,7 @@ export function Tips() {
             {slide}
           </div>
         ))}
+      </div>
       </div>
       <Glider />
 

@@ -16,6 +16,7 @@ export const UPDATES: Update[] = [
       'Pond Hop in Driftwood: a mud puddle by day and a bathtub at night, and every hop leaves paw prints.',
       'New deck: Pug + Terrier, with a fawn pug princess and her white terrier King. Pick it in Settings.',
       'Pug + Terrier: the white terrier keeps the waving pug company on Home.',
+      'Home: the character waving hello now stays while the tips change.',
     ],
   },
   {
