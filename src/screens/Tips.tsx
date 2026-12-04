@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { hrefFor } from '../app/router';
 import { ChevronLeft, ChevronRight } from '../art/icons';
 import { DeckCreature } from '../decks/DeckCreature';
+import { useDeck } from '../decks/useDeck';
 import { useSettings } from '../settings/SettingsContext';
 import { useReducedMotion, useTheme } from '../theme/ThemeProvider';
 import styles from './Tips.module.css';
@@ -72,11 +73,13 @@ function Greeting() {
 
 function Glider() {
   const { manta } = useTheme();
+  const deck = useDeck();
   return (
     <DeckCreature
       sea={{ kind: 'manta', color: manta }}
       arctic={{ kind: 'owl', suit: 'spades' }}
-      garden={{ team: 'racer' }}
+      // With Pug + Terrier the racer is the waving fawn pug herself, so her white terrier sits in the corner (the owner, Dec 4)
+      garden={deck === 'dogs' ? { team: 'black', suit: 'spades' } : { team: 'racer' }}
       size={50}
       arcticSize={46}
       gardenSize={46}
