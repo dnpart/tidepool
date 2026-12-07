@@ -47,8 +47,8 @@ This file records progress and decisions made during the build so a new session 
 | 38. Tide Swap screen | Built, then reworked at the owner's requests (flick down to drop, drag to swap, Next boxes, whole-column swaps, Solo pearl levels); waiting for the owner to check it |
 | 39. Fishy on two phones | Next after Go |
 | 40. Go rules | Done (`games/go/rules.ts`, `fastBoard.ts`, `storage.ts`, tests) |
-| 41. Go computer | Next |
-| 42. Go screen | To do (mockup of board looks first) |
+| 41. Go computer | Done (`games/go/ai.ts`, `computerWorker.ts`, `computer.ts`, tests) |
+| 42. Go screen | Next (mockup of board looks first) |
 | 44. Driftwood palette, paw print sky, Pond Hop's mud puddle (light) and washtub (dark) | Built Dec 4; waiting for the owner to check it on the phone |
 | 45. Pug + Terrier art and deck in the Deck setting | Built Dec 4 (`src/art/Dog.tsx`, `<Garden kind="dog" suit>`, `npm run art:dog` → `dogArt.ts`; mockups `design/dog-deck/`); waiting for the owner to check it |
 | 46. The Pug + Terrier deck runs the games | Built Dec 4: every screen checked; GARDEN_CAST gained `sleeper` (Home's napping wheaten terrier), `second` (the white terrier: Dominoes, Pond Hop) and `king` (Pond Hop's third opponent, the King wheaten terrier); `restingEyes(deck)` keeps dogs' eyes open on Home, About, the icons, Speed and waiting opponents (wins, Aces and sleepers keep their closed eyes); waiting for the owner to check it |
@@ -788,6 +788,21 @@ token stays, still tested).
   (phase 41) is to use `FastBoard` and `toFast` (which carries a just-taken ko). Saved as `tidepool.go` (boards as
   `.`/`x`/`o`, `previous` kept so a ko survives a restart; a finished game's score is worked out again on load), with
   `level` ('easy' | 'medium' | 'hard', in `storage.ts` for now), `opponent`, `dangerHint` (default on), `showTally`.
+- Go computer (phase 41, Dec 7): `ai.ts` is Monte Carlo tree search with RAVE on `FastBoard`: priors as pretend RAVE
+  results (first line poor, early second line poor, taking a chain good, self-atari poor), playouts that answer the last
+  move 90% of the time (take a chain it left in atari, rescue one of their own) and otherwise play a random legal move
+  that isn't into their own eye or a self-atari of two or more stones (`selfAtari`). A playout's reward is 0.8 for the
+  win plus 0.2 for the margin (tanh over 15 points): with wins alone it played slack moves once ahead, even ignoring a
+  four-stone capture. `LEVELS`: Easy 300 playouts / 300ms, wanders 35% among its top 5 visited at least 35% as much as
+  the best (`WANDER_FLOOR`; without the floor it threw away captures); Medium 1,500 / 700ms, wanders 10% among 3; Hard
+  6,000 / 1,200ms. About 6,000 playouts a second here, so a phone likely gives Hard 2,000–3,000. Passing: when the other
+  side has just passed and it wins as the board stands (`winningAsItStands`, the same dead-stone guess), or when no
+  move it found is useful (`isUseful`: a point the playouts don't give to one side 80% of the time, or next to a chain
+  with two or fewer liberties). It never resigns. At phone-like budgets Medium beat Easy 5 of 6 and Hard beat Medium 5
+  of 6; games run about 80 moves including the endgame. Weak programs kill whole groups, so margins are often huge
+  (a wiped-out side scores 0), and they can crawl along the first line; 3×3 playout patterns would be the next
+  strength step if Hard feels weak. `computer.ts` (`makeComputer`: `think` answers only the newest question, `stop`)
+  runs `computerWorker.ts`, or the main thread where there are no workers.
 - Fishy with hands of five (five cards showing, the rest face down) was built and then undone at the owner's request
   (commit c68ecf1 has it, if it's ever wanted again). The rules are back to seeing your whole hand, with 18 cards set
   aside in two-player games.

@@ -143,6 +143,21 @@ export class FastBoard {
     return taken;
   }
 
+  /** Whether `c` may play at `p`: empty, not the ko point, and the stone keeps a liberty or takes something. */
+  isLegal(p: number, c: 1 | 2): boolean {
+    if (this.color[p] !== 0 || p === this.ko) return false;
+    const adj = this.adj[p];
+    for (let i = 0; i < adj.length; i++) {
+      const n = adj[i];
+      const nc = this.color[n];
+      if (nc === 0) return true;
+      const libs = this.liberties(n, undefined, 2);
+      // joining one of its own chains that has another liberty, or taking a chain of the other side's
+      if (nc === c ? libs >= 2 : libs === 1) return true;
+    }
+    return false;
+  }
+
   pass(): void {
     this.ko = -1;
   }
@@ -171,7 +186,8 @@ export class FastBoard {
       while (k > 0) {
         const i = Math.floor(random() * k);
         const p = empties[i];
-        if (!this.isEye(p, c) && this.play(p, c) >= 0) {
+        if (!this.isEye(p, c) && this.isLegal(p, c)) {
+          this.play(p, c);
           played = true;
           break;
         }

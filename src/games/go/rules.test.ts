@@ -339,6 +339,7 @@ describe('the fast board agrees with the rules', () => {
           return t.play(p, s.turn === 0 ? 1 : 2) >= 0 ? [p] : [];
         });
         expect(fastLegal).toEqual(legal);
+        expect(s.board.flatMap((_, p) => (fast.isLegal(p, s.turn === 0 ? 1 : 2) ? [p] : []))).toEqual(legal);
         if (legal.length === 0 || random() < 0.03) {
           s = pass(s);
           fast.pass();
