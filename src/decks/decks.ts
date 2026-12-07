@@ -205,8 +205,7 @@ export const DECKS: Record<DeckId, DeckStyle> = {
 /**
  * The species on each team for the decks drawn by `<Garden>`, and which suit plays which part: the greeter waves on Home,
  * the cheering Queen celebrates a Solitaire win, the racer is Speed's opponent, the sleeper naps on Home's bottom edge,
- * the dealer deals Blackjack and cheers with the Queen, `second` is the second opponent in Dominoes and Pond Hop (and the
- * friend's side in Checkers), and `king` Pond Hop's third opponent, wearing the King's crown. A part's species follows
+ * the dealer deals Blackjack and cheers with the Queen, `second` is the second opponent in Dominoes and Pond Hop, and `king` Pond Hop's third opponent, wearing the King's crown. A part's species follows
  * its suit's color: red suits are the red team.
  */
 export const GARDEN_CAST = {

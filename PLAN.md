@@ -1078,36 +1078,37 @@ Versus sides, `fall` / `resolve` steps the screen times, `exchange` for obstacle
 tank, and Solo plus Versus on one screen with the same menu, paces and saved fields. (Coral Stack later swapped Versus
 for Levels; Tide Swap still plans Versus unless the owner decides otherwise.)
 
-## Games 8 and 9: Checkers and Chess
+## Game 8: Go
 
-Asked for by the owner on Nov 5. Decided so far:
+Asked for by the owner on Dec 7, in place of checkers and chess (dropped). Decided with the owner:
 
-- Opponents: the deck's character at three levels (easy, medium, hard), and pass-the-phone for two people on one phone.
-  Both games are also to be played on two phones over Wi-Fi, with the same QR join as Fishy, after the games themselves.
-- Checkers first, then chess.
-- Checkers: American rules on an 8×8 board (pieces on the dark squares, men move and jump diagonally forward, a man
-  reaching the far row is crowned and moves and jumps both ways one square at a time, multi-jumps continue). Jumps are
-  required by default, with a menu switch to make them optional.
-- Checkers details (phase 40): you move first in the first game, then the starter alternates; a run of jumps is one
-  move and goes on while it can (even with jumps optional, once started); a man crowned during a run stops there; no
-  move loses; forty moves each without a capture or a man moving is a draw. The computer has easy, medium and hard.
-- Checkers screen (phase 41): the two sides' cards (you as a cream piece, the top as the deck's character), the status
-  line, the board sized to the phone. Tap a glowing piece, then a dot; runs of jumps go a hop at a time where they branch.
-  Menu: who you play (the deck's character or a friend passing the phone), how hard, jumps required, new game, tally,
-  rules. Home entry "Checkers", "Jump your way past the octopus".
-- Chess: the full rules (castling, en passant, promotion, check, checkmate, stalemate, and draws by repetition, the
-  fifty-move rule and too little material).
-- Pieces (the owner chose from the mockup `design/chess-checkers/pieces.html`, published as an artifact, which showed
-  Classic, Tokens and Characters): checkers uses Tokens, round counters seen from above in cream and the palette's ink,
-  and a crowned piece wears the owner's King's crown from their Fox + Owl drawings with a red diamond, the same shape as
-  its white diamonds, where the suit was (`art/KingCrown.tsx`). The boards' dark squares mix the palette's accent into
-  its surface.
-- Chess pieces (the owner, Nov 5, after first choosing Classic): a set for each deck, its two teams as little statues in
-  the classic pieces' manner, cream for your side and ink for the other, on classic bases. Pawn small and bare-headed;
-  rook behind a little tower; knight in a plumed helmet; bishop in a mitre; queen and king in the owner's crowns, the
-  King with a small cross on top so it stands apart from the Queen. A first version (`art/ChessStatue.tsx`) is in
-  `design/art-export/11-chess-pieces.svg` for the owner to redraw in Illustrator; the mockup is
-  `design/chess-statues/statues.html` (published as an artifact). The game uses the owner's drawings once they're back.
+- **Board:** 9×9 only (13×13 means 30–40 minute games and a weaker computer; 19×19 is too small to tap on a phone).
+  The rules take the size as a number, so 13×13 can be added later if testers ask.
+- **Rules:** players take turns placing stones; a group with no open points next to it is captured. No suicide (a move
+  that leaves its own group with no open points, unless it captures), and no taking a ko back at once (a move may not
+  bring back the position from before the opponent's last move). Passing is allowed; two passes in a row end the game.
+- **Scoring:** area scoring: your stones on the board plus the empty points only you surround. White gets 7 points of
+  komi for going second. Black moves first; you're Black in the first game, then it alternates. Resigning is in the menu.
+- **The end:** after two passes the app marks the groups it thinks are dead (greyed out), you tap a group to change it,
+  and Done shows the score. Against the computer its marking stands unless you change it. With a friend, either can tap.
+  A move after the first pass simply carries on the game.
+- **Opponents:** the deck's character (Speed's opponent) at Easy, Medium and Hard, or a friend passing the phone (board
+  not turned). The computer is a Monte Carlo tree search with light playouts (capture, escape atari, never fill its own
+  eye), run in a worker like Solitaire's analysis, up to about a second a move; levels differ by playouts. Hard should
+  beat beginners and casual players, not a strong club player.
+- **Placing a stone:** the first tap shows a see-through stone, a second tap on the same point places it; a tap
+  elsewhere moves the preview. An illegal point shakes the preview and the status line says why (ko, no suicide).
+- **Danger hint:** a soft ring round any group with one open point left (atari), both sides; on by default, a menu switch
+  turns it off.
+- **Look:** the checkers tokens as stones, cream #FFFBF2 for you and ink #24323B for the other side; the board in the
+  palette's colors with ink lines and the five star points; the last stone marked. A mockup of two or three board looks
+  comes first for the owner to choose. Cards for you and the opponent as in Dominoes.
+- **Screen:** status line (whose turn, captures, "The octopus passed"), Pass button, the end-of-game marking and score.
+  Menu: Play against, How hard, Danger hint, New game, Resign, Show tally, Rules.
+- **Sounds:** a soft stone click per move, `pop` for captures (pitch by how many), `win`, `invalid` for a shake.
+- **Home:** "Go", "Surround more of the pond than the octopus" (the deck names the character).
+- **Saved:** `tidepool.go`: the board, moves for ko, captures, whose turn, passes, level, opponent, danger hint, tally.
+- Later, Go on two phones, after Fishy together.
 
 ## Playing together on two phones
 
@@ -1246,14 +1247,14 @@ Then back to playing together:
 
 39. **Fishy together.** Play with a friend in Fishy's menu: two phones, the host referees, names, pausing and disconnecting as decided above, and Home's "Playing together is coming" tip updated. Checkpoint: the owner and a friend play a full game on two phones in Chrome, including a dropped connection.
 
-Then checkers and chess (see "Games 8 and 9: Checkers and Chess"; the owner asked on Nov 5 for them before Fishy together):
+Then Go (see "Game 8: Go"; the owner asked on Dec 7 for it before Fishy together):
 
-40. **Checkers rules.** Checkpoint: all tests pass.
-41. **Checkers screen**, against the computer and pass-the-phone. Checkpoint: play both on the phone.
-42. **Chess rules.** Checkpoint: all tests pass, including perft counts.
-43. **Chess screen**, against the computer and pass-the-phone. Checkpoint: play both on the phone.
+40. **Go rules.** Captures, ko, suicide, passes, area scoring and guessing dead stones. Checkpoint: all tests pass.
+41. **Go computer.** Easy, Medium and Hard in a worker. Checkpoint: all tests pass, and Hard beats Easy.
+42. **Go screen**, after the owner picks a look from the mockup: against the computer and pass-the-phone, the danger
+    hint, the end-of-game marking, Rules and the Home entry. Checkpoint: play both on the phone.
 
-Phase 39 (Fishy together) follows, and checkers and chess together on two phones after it.
+Phase 39 (Fishy together) follows, and Go on two phones after it.
 
 After that: the host linking to several guests (up to four people), Pond Hop together, Dominoes together, Speed together,
 and the APK, in an order chosen with the owner.

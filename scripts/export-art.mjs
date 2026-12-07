@@ -223,8 +223,6 @@ const FILES = [
   { file: '09-pond-hop-ponds.svg', title: 'Pond Hop ponds', sections: ['Pond Hop ponds'] },
   // Koi Garden's own art (Nov 4); its pond is in file 09
   { file: '10-koi-garden.svg', title: 'Koi Garden', sections: ['Koi Garden'] },
-  // Chess sets (Nov 5): each deck's characters as statues, for the owner to redraw
-  { file: '11-chess-pieces.svg', title: 'Chess pieces', sections: ['Chess pieces'] },
   // The tide in Tide Swap and Coral Reef's tentacle in Pond Hop (Nov 7): stand-ins for the owner to redraw
   { file: '12-water-life.svg', title: 'Water life: the tide and the tentacle', sections: ['Water life'] },
   // The Cats deck's Gone fishing back (Nov 27): the whole back, and the black cat seen from behind on its own

@@ -10,6 +10,10 @@ export interface Update {
 
 export const UPDATES: Update[] = [
   {
+    date: '2026-12-07',
+    items: ['Checkers has left Tidepool to make room for Go, coming soon.'],
+  },
+  {
     date: '2026-12-04',
     items: [
       'New colors: Driftwood, soft stone grays with a seafoam green, and paw print trails across the sky.',

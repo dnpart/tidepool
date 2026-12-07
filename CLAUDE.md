@@ -45,12 +45,13 @@ This file records progress and decisions made during the build so a new session 
 | 36. Coral Stack screen | Built, then Versus swapped for Levels at the owner's request, then shapes and colors that unlock by level (Nov 7); waiting for the owner to check it |
 | 37. Tide Swap rules | Done (`games/tideswap/rules.ts`, `ai.ts`, `storage.ts`, tests) |
 | 38. Tide Swap screen | Built, then reworked at the owner's requests (flick down to drop, drag to swap, Next boxes, whole-column swaps, Solo pearl levels); waiting for the owner to check it |
-| 39. Fishy on two phones | Next after checkers and chess |
-| 40. Checkers rules | Done (`games/checkers/rules.ts`, `ai.ts`, `storage.ts`, tests) |
-| 41. Checkers screen | Built; waiting for the owner to check it on the phone |
+| 39. Fishy on two phones | Next after Go |
+| 40. Go rules | Next (PLAN.md "Game 8: Go", agreed Dec 7) |
+| 41. Go computer | To do |
+| 42. Go screen | To do (mockup of board looks first) |
 | 44. Driftwood palette, paw print sky, Pond Hop's mud puddle (light) and washtub (dark) | Built Dec 4; waiting for the owner to check it on the phone |
 | 45. Pug + Terrier art and deck in the Deck setting | Built Dec 4 (`src/art/Dog.tsx`, `<Garden kind="dog" suit>`, `npm run art:dog` → `dogArt.ts`; mockups `design/dog-deck/`); waiting for the owner to check it |
-| 46. The Pug + Terrier deck runs the games | Built Dec 4: every screen checked; GARDEN_CAST gained `sleeper` (Home's napping wheaten terrier), `second` (the white terrier: Dominoes, Pond Hop, Checkers' friend) and `king` (Pond Hop's third opponent, the King wheaten terrier); `restingEyes(deck)` keeps dogs' eyes open on Home, About, the icons, Speed and waiting opponents (wins, Aces and sleepers keep their closed eyes); waiting for the owner to check it |
+| 46. The Pug + Terrier deck runs the games | Built Dec 4: every screen checked; GARDEN_CAST gained `sleeper` (Home's napping wheaten terrier), `second` (the white terrier: Dominoes, Pond Hop) and `king` (Pond Hop's third opponent, the King wheaten terrier); `restingEyes(deck)` keeps dogs' eyes open on Home, About, the icons, Speed and waiting opponents (wins, Aces and sleepers keep their closed eyes); waiting for the owner to check it |
 | 47. Driftwood card backs for every deck, and the dog deck's backs | Built Dec 4 after the owner approved the mockup (`design/driftwood-backs/backs.html`, now drawn from the app's own code): `src/cards/DriftwoodBacks.tsx` (`DRIFTWOOD_BACKS`: Driftwood shore `drift<Deck>`, Tide watch `driftCats`; Paddle, Princess cushion, First snow, Dog bed, Stick hunt) and `koiDogs` in `KoiBacks.tsx`; all 42 deck-and-palette backs differ now; waiting for the owner to check it on the phone |
 
 ## Where things stand (Dec 4)
@@ -69,8 +70,8 @@ visible hop ripples; the What's new page and four tips on Home; no pull-to-refre
 "No moves left" card and the Tap to play switch; and the update bar on Home.
 
 Waiting on the owner:
-- Checking on the phone: everything above, plus phases 34 (Bubble Pals Versus), 36 and 38 (Coral Stack, Tide Swap)
-  and 41 (Checkers). Fix what they find.
+- Checking on the phone: everything above, plus phases 34 (Bubble Pals Versus), 36 and 38 (Coral Stack, Tide Swap).
+  Fix what they find.
 - Art: file 12 (`12-water-life.svg`: tide crest, tide foam, Coral Reef tentacle; stand-ins in `art/WaterLife.tsx`),
   sent to them Nov 7, and files 03, 05–07, 10–11 (file 09: the owner's pier, snow-cap and koi changes are in, Nov 22;
   file 04: the moths are in, the toadstools still to come; see Decisions). Import each like file 08 and add it to `OWNER_FILES`. On Nov 21–22 they
@@ -84,8 +85,7 @@ Waiting on the owner:
 - Offered, no answer yet: a Tap to play switch for Dominoes too (same pick-up-then-place play as Solitaire had).
 - Testers' feedback on Fishy (phase 31).
 
-Next phases when the owner is ready: chess (42–43, pieces chosen: `art/ChessStatue.tsx`, file 11), then 39 (Fishy on
-two phones), then checkers and chess on two phones.
+Next phases when the owner is ready: Go (40–42, PLAN.md "Game 8: Go"), then 39 (Fishy on two phones), then Go on two phones.
 
 Working with the owner: they work from the phone, so send screenshots (SendUserFile) and give steps to try it. Ask
 before widening a change beyond what was asked (Nov 17: the pull-to-refresh fix went app-wide without saying so, and
@@ -134,15 +134,7 @@ the frames of files the owner may be redrawing (e.g. Koi Garden added backs to 0
 paths as drawn, one transform per cell), add the file to `OWNER_FILES` in `export-art.mjs` so the export never writes
 over it, and check every screen it's on.
 
-Next up: checkers, then chess (PLAN.md "Games 8 and 9: Checkers and Chess", phases 40–43; the owner asked on Nov 5).
-The owner picked the pieces from the mockup `design/chess-checkers/pieces.html` (built by `node
-design/chess-checkers/build.mjs`, published as an artifact): Tokens with their King's crown for checkers. For chess they
-then asked for a set per deck, the characters as little statues: `art/ChessStatue.tsx` (each character's own drawing
-turned to one tone per side by lightness, `stoneColor`, with an outline copy behind; headgear placed over each
-species' measured crown spot, `CROWN`), mockup `design/chess-statues/statues.html`, and file 11 of the art export
-(`11-chess-pieces.svg`, section "Chess pieces" in ArtSheet) for the owner to redraw; add it to `OWNER_FILES` and import
-it like files 01 and 02 when it comes back. Then phase 39, Fishy on two phones, and after it checkers and
-chess on two phones (the owner wants that too). The owner hasn't reported on Bubble Pals Versus (phase 34) or the Coral Stack changes yet either; fix
+Next up: Go (see "Checkers and chess dropped" under Decisions). The owner hasn't reported on Bubble Pals Versus (phase 34) or the Coral Stack changes yet either; fix
 what they find when they do. The owner asked for three falling-block games (Bubble Pals, Coral
 Stack, Tide Swap; PLAN.md "Falling-block games", phases 32–38) before Fishy on two phones, which is now phase 39.
 Testers' feedback on Fishy (phase 31), especially whether fibs get caught too often, is still to come; fix what they find. All multiplayer decisions are in PLAN.md "Playing together on two phones"; Speed with a friend is planned there but
@@ -348,7 +340,7 @@ token stays, still tested).
   9.2 wide; its Queen's sits as low as its King's to cover the bottom of the antennae, the owner's call on Nov 23). The moth Queen also
   has the owner's lashes (`ROYAL_LASHES`, from the Spades Queen manta, `Lash` in gardenParts: sized by each eye's width at its
   top outer corner, in the eye's color, drawn after the eyes and before the shine; Nov 23). `BowTie` 13.6 wide; `Mustache` 11 wide, light on the black cat only. The moth's bow tie is 10.5
-  under the head, its mustache 8.5. `contentBounds` and ChessStatue's `CROWN` spots were re-measured for these. `Garden.test.tsx` now
+  under the head, its mustache 8.5. `contentBounds` was re-measured for these. `Garden.test.tsx` now
   compares the sloth, bee, toadstool and cats with the mockup only without crowns and bow ties, and checks the owner's
   parts and moth separately; `PaletteBacks.test.tsx` draws the app's moth into the mockup's backs. Files 04 and 09 are in
   `OWNER_FILES`. The toadstools in file 04 are still to come. On Nov 23 the owner asked for a fresh file 04 to draw the toadstools on
@@ -776,34 +768,11 @@ token stays, still tested).
   racer thinks 1100 / 650 / 350ms when a drop comes and taps every 450 / 300 / 170ms. Sounds: `land` (`thunk` for a
   pebble), `pop` for twins (higher for two pairs, lower for pebbles), `foundation` for a clam, `invalid` for a melt,
   `flip` for a swap, `whoosh` when pebbles are sent. Clam shell halves are `Friend` kinds `shellBottom` / `shellTop`.
-- Checkers rules (phase 40, Nov 5): American checkers, seat 0 you at the bottom (moving up), seat 1 at the top; the rules
-  never ask who is a computer (a friend passing the phone, or later a friend's phone, can take seat 1). The board is 64
-  squares row by row from the top (`rowOf`, `colOf`, dark squares where row + col is odd). A `Move` is a whole run:
-  `from`, every landing in `path`, and `captures`; men jump forward only, a piece can't be jumped twice in one run, taken
-  pieces leave when the run ends, and a man crowned mid-run stops. `mustJump` (default on, the menu's switch) limits the
-  moves to jumps when any is open; a started run always goes on. No move for the side to play loses (`stuck`); 40 moves
-  each with no capture and no man moving is a draw (`QUIET_LIMIT` 80, `quiet`). The starter alternates (`nextGame`). The
-  tally is wins for seat 0, seat 1 and draws. For the screen: `movablePieces`, `nextLandings(state, from, steps)` and
-  `movesThrough` build a move a tap at a time. The computer (`ai.ts`): alpha-beta over the rules' moves with captures
-  searched to the end; easy looks 2 ahead and picks at random among moves within a man of the best (12% a random move),
-  medium 4 ahead (a quarter of the time the second best if within 30), hard 8 ahead (6 when more than 9 moves). Hard
-  takes about 0.1s a move on average here, 0.4s at worst; it beat easy in every test game. Saved as `tidepool.checkers`
-  (board as 64 letters, `.`, `m`, `k`, `M`, `K`), with the level, opponent ('computer' | 'friend') and showTally.
-- Checkers screen (phase 41, Nov 6): `CheckersScreen.tsx`, `Board.tsx` (an svg, 40 units a square; light / dark squares
-  from the palette, the dark ones brightened in dark mode so the ink pieces show; the last move's two squares marked
-  gold), `Piece.tsx` (`PieceArt`: the mockup's token, cream #FFFBF2 for you, ink #24323B for the top, with the owner's
-  `KingCrown` on kings). Pieces get ids on the screen (`assignIds`, moved by `commit`) so they slide square to square: a
-  `Motion` steps through the run a hop at a time (230ms a hop, none with Reduce motion), each jumped piece fading as it's
-  passed, a crown appearing once the piece lands. Tap a ringed piece, then a dot; a run with only one way left finishes
-  by itself, a branching run waits on its last landing (jumped pieces faded) for the next dot. Tapping a piece that
-  can't move shakes it. The cards show you (a cream piece, since the octopus is both greeter and opponent with Octo +
-  Manta) and the top: the deck's Speed opponent, or with A friend (pass the phone, board not turned) the deck's other
-  character labeled "Friend (ink)". Menu: Play against (the opponent / A friend), How hard (Easy, Medium, Hard), Jumps
-  are required (at once before the first move, otherwise next game), New game, Show tally (You · opponent · Draws),
-  Rules. The computer thinks 650ms (halved with Reduce motion) and waits for the menu and Rules; its jumps go in the
-  status line. Sounds: `flip` on picking up, `land` a hop, `pop` a jump (pitch rising along a run), `foundation` on
-  crowning, `win` for a win, `invalid` for a shake, `whoosh` for a new game. Home: last on the list, "Jump your way past
-  the octopus", `CheckersIcon` (two tokens, the front one crowned).
+- Checkers and chess dropped (Dec 7, the owner's call): checkers (built, phases 40–41) and chess (planned, with the
+  statue pieces of art file 11) were taken out of the app, the art export and PLAN.md, to be replaced by Go. Everything
+  they had is in commit 3159cbb (`src/games/checkers/`, `art/ChessStatue.tsx`, `art/KingCrown.tsx`,
+  `design/chess-checkers/`, `design/chess-statues/`, `11-chess-pieces.svg`) if it's ever wanted again. Old phones may
+  still hold a `tidepool.checkers` save; nothing reads it.
 - Fishy with hands of five (five cards showing, the rest face down) was built and then undone at the owner's request
   (commit c68ecf1 has it, if it's ever wanted again). The rules are back to seeing your whole hand, with 18 cards set
   aside in two-player games.
@@ -811,7 +780,7 @@ token stays, still tested).
 ## Game ideas the owner turned down
 
 Golf, Pyramid, TriPeaks, FreeCell, Crazy Eights, Drift (a no-goal toy) and a manta breathing guide were offered
-and declined; Spider, War and Go Fish were advised against. Don't re-pitch them unless asked.
+and declined; Spider, War and Go Fish were advised against. Checkers and chess were dropped (above). Don't re-pitch them unless asked.
 
 ## Open decisions from PLAN.md (still at defaults)
 
