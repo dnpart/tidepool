@@ -46,8 +46,8 @@ This file records progress and decisions made during the build so a new session 
 | 37. Tide Swap rules | Done (`games/tideswap/rules.ts`, `ai.ts`, `storage.ts`, tests) |
 | 38. Tide Swap screen | Built, then reworked at the owner's requests (flick down to drop, drag to swap, Next boxes, whole-column swaps, Solo pearl levels); waiting for the owner to check it |
 | 39. Fishy on two phones | Next after Go |
-| 40. Go rules | Next (PLAN.md "Game 8: Go", agreed Dec 7) |
-| 41. Go computer | To do |
+| 40. Go rules | Done (`games/go/rules.ts`, `fastBoard.ts`, `storage.ts`, tests) |
+| 41. Go computer | Next |
 | 42. Go screen | To do (mockup of board looks first) |
 | 44. Driftwood palette, paw print sky, Pond Hop's mud puddle (light) and washtub (dark) | Built Dec 4; waiting for the owner to check it on the phone |
 | 45. Pug + Terrier art and deck in the Deck setting | Built Dec 4 (`src/art/Dog.tsx`, `<Garden kind="dog" suit>`, `npm run art:dog` → `dogArt.ts`; mockups `design/dog-deck/`); waiting for the owner to check it |
@@ -773,6 +773,21 @@ token stays, still tested).
   they had is in commit 3159cbb (`src/games/checkers/`, `art/ChessStatue.tsx`, `art/KingCrown.tsx`,
   `design/chess-checkers/`, `design/chess-statues/`, `11-chess-pieces.svg`) if it's ever wanted again. Old phones may
   still hold a `tidepool.checkers` save; nothing reads it.
+- Go rules (phase 40, Dec 7): seat 0 you (cream), seat 1 the other side (ink); `starter` plays first (Go's Black) and
+  alternates by game (`nextGame`); the rules never ask who is a computer. Board `(Seat | null)[]`, row by row, `size`
+  9 (`SIZE`; any size works). `placeStone` / `tryPlay` / `play` take stones, refuse `'taken'`, `'suicide'` (unless it
+  takes something) and `'ko'` (the move would bring back `previous`, the board before the last move; a pass sets
+  `previous` to the board, so a pass counts as the move elsewhere). Two passes in a row go to phase `'marking'` with
+  `dead` set by `guessDead`; `toggleDead` flips a whole chain, `resume` goes back to play, `finish` scores (area: stones
+  left plus empty regions touching one side only, `score().owner` per point for drawing it), `resign(state, seat)`.
+  KOMI is 7.5 (a half point, so no ties). `stonesInAtari` is the danger hint. `guessDead` runs 400 random playouts
+  (`fastBoard.ts`: a mutable board with the simple ko point, no own-eye filling, `ownership` averaged with half the
+  playouts started by each side) seeded from the position, so it's steady; a chain is dead when its points lean to the
+  other side by more than 0.3. It takes 15–30ms here and gets two eyes, one eye, a two-point eye and cut-off corner
+  stones right (tested). A test plays random games on both boards and checks they agree move for move; the computer
+  (phase 41) is to use `FastBoard` and `toFast` (which carries a just-taken ko). Saved as `tidepool.go` (boards as
+  `.`/`x`/`o`, `previous` kept so a ko survives a restart; a finished game's score is worked out again on load), with
+  `level` ('easy' | 'medium' | 'hard', in `storage.ts` for now), `opponent`, `dangerHint` (default on), `showTally`.
 - Fishy with hands of five (five cards showing, the rest face down) was built and then undone at the owner's request
   (commit c68ecf1 has it, if it's ever wanted again). The rules are back to seeing your whole hand, with 18 cards set
   aside in two-player games.

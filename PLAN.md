@@ -1087,8 +1087,8 @@ Asked for by the owner on Dec 7, in place of checkers and chess (dropped). Decid
 - **Rules:** players take turns placing stones; a group with no open points next to it is captured. No suicide (a move
   that leaves its own group with no open points, unless it captures), and no taking a ko back at once (a move may not
   bring back the position from before the opponent's last move). Passing is allowed; two passes in a row end the game.
-- **Scoring:** area scoring: your stones on the board plus the empty points only you surround. White gets 7 points of
-  komi for going second. Black moves first; you're Black in the first game, then it alternates. Resigning is in the menu.
+- **Scoring:** area scoring: your stones on the board plus the empty points only you surround. White (whoever didn't
+  start) gets 7½ points of komi for going second; the half point means no ties. Black moves first; you're Black in the first game, then it alternates. Resigning is in the menu.
 - **The end:** after two passes the app marks the groups it thinks are dead (greyed out), you tap a group to change it,
   and Done shows the score. Against the computer its marking stands unless you change it. With a friend, either can tap.
   A move after the first pass simply carries on the game.
