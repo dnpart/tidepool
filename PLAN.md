@@ -1296,7 +1296,8 @@ Then racing on two phones (see "Racing on two phones"; the owner reordered on De
 48. **Bubble Pals together**, with the shared pieces (`race.ts`, `useRace`, `session.ts`, `Connect`): Play with a
     friend, names, Ready and 3-2-1, pebbles, pausing, a lost link and connecting again, rematch. Built Dec 8.
     Checkpoint: the owner and a friend race on two phones in Chrome, including a dropped connection, and on a hotspot.
-49. **Tide Swap together**, on the same pieces. Checkpoint: as for 48.
+49. **Tide Swap together**, on the same pieces (moved into `games/falling/useFriendGame.ts` and `FriendCards.tsx`).
+    Built Dec 8. Checkpoint: as for 48.
 50. **Pond Hop for up to four phones**: the host links to each guest in turn, the board turned to each phone's corner,
     empty seats played by the computer. Checkpoint: three or four phones play a full game.
 

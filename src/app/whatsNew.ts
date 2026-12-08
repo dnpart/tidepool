@@ -12,6 +12,7 @@ export const UPDATES: Update[] = [
   {
     date: '2026-12-08',
     items: [
+      'Tide Swap: race a friend on their own phone too. Tap Play with a friend on the Start card or in the menu.',
       'Bubble Pals: race a friend on their own phone. Tap Play with a friend, then scan each other’s codes (same Wi-Fi or a hotspot).',
       'Home: tap Arrange beside Your games to put the games in your own order. Pond Hop now starts the list.',
       'Coral Stack and Bubble Pals: bigger Left, Turn, Right and Drop buttons.',

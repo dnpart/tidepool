@@ -1,5 +1,6 @@
 // Tide Swap (PLAN.md "Game 10: Tide Swap"): Solo, a run of levels won by making pearls from the clam shells each one
-// starts with, and Versus against the deck's racer. The rules run in rules.ts and
+// starts with, Versus against the deck's racer, and Versus against a friend on another phone (PLAN.md "Racing on two
+// phones": each phone runs its own columns; useFriendGame carries pebbles, pauses and the result). The rules run in rules.ts and
 // the opponent in ai.ts; this screen keeps time for each side (useTankLoop), hands pebbles between them, and shows what
 // happened with sounds, words and animation. Built from the shared falling-block parts in games/falling/.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -13,6 +14,7 @@ import { play as playSound } from '../../sound/sfx';
 import { useReducedMotion } from '../../theme/ThemeProvider';
 import { GreeterFace, RacerFace } from '../falling/Faces';
 import { Friend, FRIEND_NAMES } from '../falling/Friend';
+import { FriendCards } from '../falling/FriendCards';
 import shared from '../falling/Falling.module.css';
 import { Incoming } from '../falling/Incoming';
 import { ModePicker } from '../falling/ModePicker';
@@ -20,6 +22,7 @@ import { Overlay } from '../falling/Overlay';
 import { PACE_NAMES } from '../falling/speed';
 import { usePauseWhenHidden } from '../falling/usePlayKeys';
 import { FLICK_PX, isDownward } from '../falling/useTankGestures';
+import { useFriendGame } from '../falling/useFriendGame';
 import { useTankLoop } from '../falling/useTankLoop';
 import { chooseSwaps } from './ai';
 import { Tide, TIDE_MS } from './Tide';
@@ -74,9 +77,18 @@ const commas = (n: number) => n.toLocaleString('en-US');
 const pebbles = (n: number) => `${n} ${n === 1 ? 'pebble' : 'pebbles'}`;
 const PEBBLE = <Friend kind="pebble" cx={0} cy={0} size={30} />;
 
-/** Solo starts at level 1 (the second tank is unused); both sides of Versus share a seed, so they get the same drops. */
-function makeTanks(mode: Mode): [Tank, Tank] {
-  const seed = randomSeed();
+/** What the friend's phone needs to draw your columns. */
+interface SwapSnap {
+  stacks: Tank['stacks'];
+  incoming: number;
+  busy: boolean;
+}
+
+/**
+ * Solo starts at level 1 (the second tank is unused); both sides of Versus share a seed, so they get the same drops
+ * (with a friend, the host's seed).
+ */
+function makeTanks(mode: Mode, seed = randomSeed()): [Tank, Tank] {
   return mode === 'solo' ? [newTank({ seed, stage: 1 }), newTank({ seed })] : [newTank({ seed }), newTank({ seed })];
 }
 
@@ -121,11 +133,9 @@ export function TideSwapScreen() {
   const rival = DECKS[useDeck()].names.opponent;
 
   const [saved, setSaved] = useState<SavedTideSwap>(load);
-  const mode = saved.mode;
-  const versus = mode === 'versus';
   const pace = saved.pace;
 
-  const [first] = useState(() => makeTanks(mode));
+  const [first] = useState(() => makeTanks(saved.mode));
   const [tank, setTank] = useState<Tank>(first[0]);
   const [opp, setOpp] = useState<Tank>(first[1]);
   const [ids, setIds] = useState([0, 1, 2, 3]);
@@ -151,15 +161,52 @@ export function TideSwapScreen() {
   const seconds = useRef(0);
   const areaRef = useRef<HTMLDivElement>(null);
 
-  const youLost = tank.phase === 'over';
-  const oppLost = versus && opp.phase === 'over';
+  const friendGame = useFriendGame<SwapSnap>({
+    pace,
+    menuOrRules: menuOpen || rulesOpen,
+    onGo: (seed) => reset(true, 'versus', undefined, seed),
+    onStart: () => reset(false, 'versus'),
+    onLeft: () => reset(false, saved.mode),
+    onSnapshot: (snap, secs, role) => {
+      const next: Tank = { ...oppRef.current, stacks: snap.stacks, incoming: snap.incoming };
+      oppRef.current = next;
+      setOpp(next);
+      setOppBusy(snap.busy);
+      // The host's clock sets the speed for both
+      if (role === 'guest') seconds.current = secs;
+    },
+    onPebbles: (n, from) => {
+      const t = tankRef.current;
+      const next = { ...t, incoming: t.incoming + n };
+      tankRef.current = next;
+      setTank(next);
+      setStatus(`${from} sent ${pebbles(n)}`);
+      playSound('whoosh');
+    },
+  });
+  const { race, rs, friend } = friendGame;
+  const mode: Mode = friendGame.active ? 'versus' : saved.mode;
+  const versus = mode === 'versus';
+  /** The other side, in words: the friend's name or "the octopus". */
+  const them = friend ? friend.name : `the ${rival}`;
+  const Them = friend ? friend.name : `The ${rival}`;
+  const themShort = friend ? friend.name : capitalize(rival);
+  const tally = rs ? rs.tally : saved.tally;
+
+  const youLost = rs ? rs.loser === 'me' : tank.phase === 'over';
+  const oppLost = rs ? rs.loser === 'them' : versus && opp.phase === 'over';
   const over = youLost || oppLost;
   /** Solo: this level's pearls are made, and the level card is coming. */
   const cleared = tank.phase === 'cleared';
-  const running = started && !paused && !menuOpen && !rulesOpen && !over && !cleared;
-  const dimmed = started && (paused || menuOpen || rulesOpen);
+  const busy = friendGame.busy;
+  const running = rs ? friendGame.running : started && !paused && !busy && !over && !cleared;
+  const dimmed = rs ? rs.stage === 'playing' && (!!rs.paused || !rs.linked || busy) : started && (paused || menuOpen || rulesOpen);
   const target = pearlsFor(level(tank));
-  const idleStatus = versus ? 'First to overflow a column loses' : `Close ${target} clams to make ${target} pearls`;
+  const idleStatus = rs?.waiting
+    ? 'A column is full…'
+    : rs && rs.stage !== 'playing'
+      ? `Playing with ${them}`
+      : versus ? 'First to overflow a column loses' : `Close ${target} clams to make ${target} pearls`;
   /** Solo: the best level before this run, to tell whether this one beat it. */
   const bestBefore = useRef(saved.bestLevel);
 
@@ -179,8 +226,12 @@ export function TideSwapScreen() {
     return () => ro.disconnect();
   }, [versus]);
 
-  // Pause when the app goes to the background
-  usePauseWhenHidden(useCallback(() => setPaused(true), []));
+  // Pause when the app goes to the background (with a friend, both phones pause)
+  const dispatchRace = race.dispatch;
+  usePauseWhenHidden(useCallback(() => {
+    setPaused(true);
+    dispatchRace({ kind: 'pause', away: true });
+  }, [dispatchRace]));
 
   // Versus speeds up with playing time (pauses don't count)
   useEffect(() => {
@@ -190,8 +241,8 @@ export function TideSwapScreen() {
   }, [running, versus]);
 
   const fallMs = useCallback(
-    () => (hurry ? HURRY_MS : versus ? versusFallMs(pace, seconds.current) : soloFallMs(level(tankRef.current))),
-    [hurry, versus, pace],
+    () => (hurry ? HURRY_MS : versus ? versusFallMs(rs ? rs.pace : pace, seconds.current) : soloFallMs(level(tankRef.current))),
+    [hurry, versus, pace, rs?.pace],
   );
 
   // A hurried drop ends once it has landed (the next one falls at the usual speed), or when play stops
@@ -203,8 +254,17 @@ export function TideSwapScreen() {
     if (tankRef.current.phase === 'falling') setHurry(true);
   }, []);
 
-  /** Pebbles either side has sent go into the other's waiting row. */
+  /** Pebbles either side has sent go into the other's waiting row (with a friend, off to their phone). */
   const passPebbles = useCallback(() => {
+    if (rs) {
+      const t = tankRef.current;
+      if (!t.outgoing) return;
+      const next = { ...t, outgoing: 0 };
+      tankRef.current = next;
+      setTank(next);
+      dispatchRace({ kind: 'send', pebbles: t.outgoing });
+      return;
+    }
     const a = tankRef.current, b = oppRef.current;
     if (!a.outgoing && !b.outgoing) return;
     const [a2, b2] = exchange(a, b);
@@ -216,7 +276,7 @@ export function TideSwapScreen() {
       setStatus(`The ${rival} sent ${pebbles(b.outgoing)}`);
       playSound('whoosh');
     }
-  }, [rival]);
+  }, [rival, rs, dispatchRace]);
 
   /** Your side moves on, with the sounds, words and animation for what just happened. */
   const apply = useCallback((next: Tank) => {
@@ -309,7 +369,7 @@ export function TideSwapScreen() {
       }
     } else if (e.kind === 'settled') {
       const words = [
-        versus && e.sent ? `${capitalize(pebbles(e.sent))} for the ${rival}!` : '',
+        versus && e.sent ? `${capitalize(pebbles(e.sent))} for ${them}!` : '',
         e.cancelled ? `You cancelled ${pebbles(e.cancelled)}.` : '',
         e.pebbles ? `${capitalize(pebbles(e.pebbles))} coming down.` : '',
       ].filter(Boolean);
@@ -317,7 +377,7 @@ export function TideSwapScreen() {
       if (versus && e.sent) playSound('whoosh');
       if (versus) passPebbles();
     }
-  }, [versus, rival, passPebbles]);
+  }, [versus, them, passPebbles]);
 
   /** The opponent's side moves on: quietly, apart from passing pebbles. */
   const applyOpp = useCallback((next: Tank) => {
@@ -339,7 +399,7 @@ export function TideSwapScreen() {
     tank: opp,
     tankRef: oppRef,
     apply: applyOpp,
-    running: running && versus,
+    running: running && versus && !rs,
     fallMs: () => versusFallMs(pace, seconds.current),
     reduced,
     fall,
@@ -348,7 +408,7 @@ export function TideSwapScreen() {
 
   // --- the opponent: picks an order for its stacks when a drop comes, then taps its swaps ---
   useEffect(() => {
-    if (!running || !versus || opp.phase !== 'falling') return;
+    if (!running || !versus || rs || opp.phase !== 'falling') return;
     const timing = OPPONENT[pace];
     const taps = chooseSwaps(oppRef.current, pace);
     let i = 0;
@@ -361,13 +421,28 @@ export function TideSwapScreen() {
     };
     timer = setTimeout(step, timing.think);
     return () => clearTimeout(timer);
-  }, [running, versus, opp.phase, opp.dealt, pace, applyOpp]);
+  }, [running, versus, !!rs, opp.phase, opp.dealt, pace, applyOpp]);
+
+  // --- with a friend: show them your columns as they change, and say when one overflows ---
+  const sendSnap = race.sendSnap;
+  const linked = !!rs?.linked;
+  useEffect(() => {
+    if (!linked) return;
+    const e = tank.last;
+    const busyNow = e?.kind === 'land' && (e.landings.some((l) => l.result === 'clam') || e.landings.filter((l) => l.result === 'match').length > 1);
+    sendSnap({ stacks: tank.stacks, incoming: tank.incoming, busy: busyNow }, seconds.current);
+  }, [tank, linked, sendSnap]);
+  useEffect(() => {
+    if (rs && tank.phase === 'over') dispatchRace({ kind: 'filled' });
+  }, [!!rs, tank.phase, dispatchRace]);
 
   // --- the end of a game, or of a Solo level: a moment to see the columns, then the card ---
   useEffect(() => {
     if (!over && !cleared) return;
     let best = false;
-    if (over && versus) {
+    if (over && rs) {
+      // A friend's games keep their own tally, just for this time together
+    } else if (over && versus) {
       const tally: [number, number] = youLost ? [saved.tally[0], saved.tally[1] + 1] : [saved.tally[0] + 1, saved.tally[1]];
       update({ ...saved, tally });
     } else if (over) {
@@ -463,8 +538,8 @@ export function TideSwapScreen() {
   };
 
   /** Fresh columns: a new game in this mode (Solo at level 1), or with `next`, Solo's next level. `start` skips the Start card. */
-  const reset = (start: boolean, m: Mode = mode, next?: Tank) => {
-    const [a, b] = next ? [next, oppRef.current] : makeTanks(m);
+  const reset = (start: boolean, m: Mode = mode, next?: Tank, seed?: number) => {
+    const [a, b] = next ? [next, oppRef.current] : makeTanks(m, seed);
     if (!next) bestBefore.current = saved.bestLevel;
     tankRef.current = a;
     oppRef.current = b;
@@ -480,7 +555,7 @@ export function TideSwapScreen() {
     setPaused(false);
     setMenuOpen(false);
     setStarted(start);
-    if (start) playSound('whoosh');
+    setHurry(false);
   };
 
   const changeMode = (m: Mode) => {
@@ -494,6 +569,21 @@ export function TideSwapScreen() {
     const stage = level(tank) + 1;
     if (stage > saved.bestLevel) update({ ...saved, bestLevel: stage });
     reset(true, 'solo', newTank({ seed: randomSeed(), stage, score: tank.score }));
+    playSound('whoosh');
+  };
+
+  const openConnect = () => {
+    setMenuOpen(false);
+    setPaused(false);
+    friendGame.openConnect();
+  };
+  const closeMenu = () => {
+    setMenuOpen(false);
+    friendGame.resume();
+  };
+  const startGame = () => {
+    reset(true);
+    playSound('whoosh');
   };
 
   const modePicker = (id: string) => (
@@ -513,13 +603,13 @@ export function TideSwapScreen() {
       <header className={shared.topBar}>
         <BackButton />
         <h1 className={shared.title}>Tide Swap</h1>
-        <span className={shared.tag}>{versus ? PACE_NAMES[pace] : `Level ${level(tank)}`}</span>
+        <span className={shared.tag}>{rs ? PACE_NAMES[rs.pace] : versus ? PACE_NAMES[pace] : `Level ${level(tank)}`}</span>
         <button
           type="button"
           className={buttons.iconButton}
           aria-label="Game menu"
           aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((o) => !o)}
+          onClick={() => (menuOpen ? closeMenu() : setMenuOpen(true))}
         >
           <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
             <circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" />
@@ -579,12 +669,12 @@ export function TideSwapScreen() {
           </div>
 
           {versus && (
-            <aside className={shared.side} aria-label={`The ${rival}`}>
+            <aside className={shared.side} aria-label={Them}>
               <div className={shared.sideCard}>
                 <div className={shared.avatar} data-busy={oppBusy || undefined}>
-                  <RacerFace eyes={oppLost ? 'sleepy' : oppBusy ? 'happy' : 'open'} size={52} />
+                  <RacerFace eyes={oppLost ? 'sleepy' : oppBusy ? 'happy' : 'open'} size={52} deck={friend?.deck} />
                 </div>
-                <span className={shared.sideName}>The {rival}</span>
+                <span className={shared.sideName}>{Them}</span>
               </div>
               <div className={shared.mini}>
                 <Incoming count={opp.incoming} width={COLS * MINI_CELL + 9} small words={pebbles} icon={PEBBLE} />
@@ -592,14 +682,14 @@ export function TideSwapScreen() {
                   tank={opp}
                   cell={MINI_CELL}
                   mode={settings.mode}
-                  label={`The ${rival}'s columns: ${itemsIn(opp)} things stacked${opp.incoming ? `, ${pebbles(opp.incoming)} coming` : ''}`}
+                  label={`${friend ? `${friend.name}'s` : `The ${rival}'s`} columns: ${itemsIn(opp)} things stacked${opp.incoming ? `, ${pebbles(opp.incoming)} coming` : ''}`}
                 />
               </div>
-              <div className={shared.sideCard} role="img" aria-label={`Wins: you ${saved.tally[0]}, the ${rival} ${saved.tally[1]}`}>
+              <div className={shared.sideCard} role="img" aria-label={`Wins: you ${tally[0]}, ${them} ${tally[1]}`}>
                 <span className={shared.sideLabel}>Wins</span>
                 <span className={shared.wins} aria-hidden="true">
-                  <span>You</span><b>{saved.tally[0]}</b>
-                  <span>{capitalize(rival)}</span><b>{saved.tally[1]}</b>
+                  <span>You</span><b>{tally[0]}</b>
+                  <span>{themShort}</span><b>{tally[1]}</b>
                 </span>
               </div>
             </aside>
@@ -611,15 +701,24 @@ export function TideSwapScreen() {
 
       {menuOpen && (
         <>
-          <div className={shared.scrim} onClick={() => setMenuOpen(false)} />
+          <div className={shared.scrim} onClick={closeMenu} />
           <div className={`panel ${shared.menu}`} role="dialog" aria-label="Game menu">
-            <button type="button" className={shared.menuItem} data-primary onClick={() => setMenuOpen(false)} autoFocus>
-              {started && !over ? 'Resume' : 'Close'}
+            <button type="button" className={shared.menuItem} data-primary onClick={closeMenu} autoFocus>
+              {rs ? (friendGame.myPause ? 'Resume' : 'Close') : started && !over ? 'Resume' : 'Close'}
             </button>
-            {modePicker('menu')}
-            <button type="button" className={shared.menuItem} onClick={() => reset(true)}>
-              {versus ? 'New game' : 'Start over from level 1'}
-            </button>
+            {rs ? (
+              <button type="button" className={shared.menuItem} onClick={() => { setMenuOpen(false); friendGame.leave(); }}>
+                Stop playing with {friend?.name}
+              </button>
+            ) : (
+              <>
+                {modePicker('menu')}
+                <button type="button" className={shared.menuItem} onClick={startGame}>
+                  {versus ? 'New game' : 'Start over from level 1'}
+                </button>
+                <button type="button" className={shared.menuItem} onClick={openConnect}>Play with a friend</button>
+              </>
+            )}
             <button type="button" className={shared.menuItem} onClick={() => { setMenuOpen(false); setRulesOpen(true); }}>
               How to play
             </button>
@@ -649,18 +748,19 @@ export function TideSwapScreen() {
               something lands on a full column, you start again from level 1.
             </li>
             <li>
-              Versus: closing a clam sends a pebble into the {rival}'s columns for each friend inside, and two matches in
+              Versus: closing a clam sends a pebble into {them}'s columns for each friend inside, and two matches in
               one drop send one. Pebbles fall with the next drop; two that meet crumble away. Your matches cancel pebbles
               coming your way first. The first to overflow a column loses.
             </li>
+            <li>Play with a friend (in the menu): race a friend on their own phone, on the same Wi-Fi or one phone's hotspot.</li>
           </ul>
           <div className={shared.overlayButtons}>
-            <button type="button" className={shared.primary} onClick={() => setRulesOpen(false)} autoFocus>Got it</button>
+            <button type="button" className={shared.primary} onClick={() => { setRulesOpen(false); friendGame.resume(); }} autoFocus>Got it</button>
           </div>
         </Overlay>
       )}
 
-      {!started && !rulesOpen && !menuOpen && (
+      {!rs && friendGame.connecting === false && !started && !rulesOpen && !menuOpen && (
         <Overlay labelledBy="swap-start">
           {versus ? <RacerFace eyes="open" size={90} wave className={shared.bob} /> : <GreeterFace eyes="open" size={90} wave className={shared.bob} />}
           <h2 id="swap-start" className={shared.overlayTitle}>{versus ? `Ready for a race, ${name}?` : `Ready to swap, ${name}?`}</h2>
@@ -672,12 +772,13 @@ export function TideSwapScreen() {
           {modePicker('start')}
           <div className={shared.overlayButtons}>
             <button type="button" className={shared.secondary} onClick={() => setRulesOpen(true)}>How to play</button>
-            <button type="button" className={shared.primary} onClick={() => setStarted(true)} autoFocus>Start</button>
+            <button type="button" className={shared.primary} onClick={() => { setStarted(true); playSound('whoosh'); }} autoFocus>Start</button>
           </div>
+          <button type="button" className={shared.textButton} onClick={openConnect}>Play with a friend</button>
         </Overlay>
       )}
 
-      {started && paused && !over && !menuOpen && !rulesOpen && (
+      {!rs && started && paused && !over && !menuOpen && !rulesOpen && friendGame.connecting === false && (
         <Overlay labelledBy="swap-paused">
           {versus ? <RacerFace eyes="sleepy" size={90} /> : <GreeterFace eyes="sleepy" size={90} />}
           <h2 id="swap-paused" className={shared.overlayTitle}>Paused</h2>
@@ -688,7 +789,7 @@ export function TideSwapScreen() {
         </Overlay>
       )}
 
-      {showEnd && over && versus && !menuOpen && !rulesOpen && (
+      {showEnd && over && versus && !rs && !menuOpen && !rulesOpen && (
         <Overlay labelledBy="swap-end">
           <RacerFace eyes={youLost ? 'open' : 'happy'} size={90} wave className={shared.bob} />
           <h2 id="swap-end" className={shared.overlayTitle}>{youLost ? `The ${rival} won this one` : `You won, ${name}!`}</h2>
@@ -696,7 +797,7 @@ export function TideSwapScreen() {
             {youLost ? 'One of your columns overflowed first.' : `The ${rival}'s column overflowed first.`} You {saved.tally[0]} · {capitalize(rival)} {saved.tally[1]}
           </p>
           <div className={shared.overlayButtons}>
-            <button type="button" className={shared.primary} onClick={() => reset(true)} autoFocus>Play again</button>
+            <button type="button" className={shared.primary} onClick={startGame} autoFocus>Play again</button>
             <a className={shared.secondary} href="#/">Home</a>
           </div>
         </Overlay>
@@ -732,11 +833,23 @@ export function TideSwapScreen() {
             The next game starts from level 1.
           </p>
           <div className={shared.overlayButtons}>
-            <button type="button" className={shared.primary} onClick={() => reset(true)} autoFocus>Play again</button>
+            <button type="button" className={shared.primary} onClick={startGame} autoFocus>Play again</button>
             <a className={shared.secondary} href="#/">Home</a>
           </div>
         </Overlay>
       )}
+
+      <FriendCards
+        game={friendGame}
+        gameId="tideswap"
+        title="Tide Swap"
+        name={name}
+        showEnd={showEnd}
+        intro="Close clams, or make two matches at once, to send pebbles to the other phone. First to overflow a column loses."
+        lostYours="One of your columns overflowed first."
+        lostTheirs={(f) => `${f}’s column overflowed first.`}
+        onPace={(p) => update({ ...saved, pace: p })}
+      />
     </main>
   );
 }
