@@ -17,6 +17,7 @@ import {
   pieceCells,
   preview,
   resolve,
+  resting,
   ROWS,
   sandLeft,
   sandRows,
@@ -269,6 +270,18 @@ describe('falling and landing', () => {
   it("doesn't sink on landing: an overhang leaves a hole until a wave", () => {
     const t = settle(drop(pieceTank(['.....a..'], 'straight', { col: 5 })));
     expect(rowsOf(t.board, 2)).toEqual(['....bbb.', '.....a..']);
+  });
+
+  it('knows when the piece sits on something (its next step locks it), for the lock delay', () => {
+    const t = pieceTank([], 'bent');
+    expect(resting(t)).toBe(false);
+    const down = { ...t, piece: landing(t) };
+    expect(resting(down)).toBe(true);
+    // sliding off a ledge: resting on the block, then free to fall once moved past it
+    const ledge = pieceTank(['...a....'], 'straight', { row: ROWS - 2, col: 4 });
+    expect(resting(ledge)).toBe(true);
+    expect(resting(move(move(move(ledge, 1), 1), 1))).toBe(false);
+    expect(resting({ ...down, phase: 'resolving' })).toBe(false);
   });
 
   it('shows where the piece will land', () => {

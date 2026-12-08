@@ -696,6 +696,17 @@ token stays, still tested).
   level (Levels); the Next card keeps its height for either shape.
   Each level's sand rises in from the bottom when it starts (`riseDistances`). Start in Levels always begins at level 1
   (the menu says "Start over from level 1"); the end card says "Your best yet!" when the run beat the saved best level.
+- Coral Stack lock delay (Dec 8, testers said later levels felt laggy): measured in Chromium at 6× CPU throttling, level
+  16 ran like level 1 (about 55 frames a second, input on screen in about 35ms, no long tasks, paint time per second the
+  same), so it wasn't the phone slowing down. The cause was the lock: a piece locked on its next fall step after touching
+  down, 800ms at level 1 but 219–233ms at level 16, and sliding onto a ledge just before a step locked it at once (only
+  one slide got in). Now `useTankLoop` takes an optional `lock` ({ `resting`, `lockMs` }): while the piece sits on
+  something its next step waits `max(fall step, LOCK_MS)` (500ms), and the screen's `restartKey` (`rest<dealt>:<count>`
+  / `air<dealt>`) restarts the wait on landing and on every slide or turn while resting, up to `MAX_LOCK_RESETS` (15) a
+  piece (`lockResets`, counted in `press`). A drop still locks at once. At level 16 a piece now locks 500ms after
+  touchdown, and six slides kept it 1.8s. Bubble Pals and Tide Swap don't pass `lock` and are unchanged. Not changed,
+  if it still feels off: the piece steps a row at a time with a 70ms glide (choppy at about 230ms a row), and waves
+  pause play 520ms a link whatever the speed (`LINK_MS`).
 - Tide Swap rules (decided in phase 37; the plan left these open): stacks are arrays per column, bottom first, and
   falling things have a slot `y` (0 the floor; a drop starts at `SPAWN_Y` = 8, just above the tank). Each beat (`fall`)
   everything falling moves down a slot, and whatever already rests on its stack lands: so a thing sits on top for one

@@ -10,6 +10,10 @@ export interface Update {
 
 export const UPDATES: Update[] = [
   {
+    date: '2026-12-08',
+    items: ['Coral Stack: a piece waits a moment after it touches down, so you can still slide it into place on the fast levels.'],
+  },
+  {
     date: '2026-12-07',
     items: ['Checkers has left Tidepool to make room for Go, coming soon.'],
   },

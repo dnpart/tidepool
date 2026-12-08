@@ -27,6 +27,7 @@ import {
   level,
   levelsFallMs,
   move,
+  resting,
   newTank,
   pieceCells,
   preview,
@@ -51,6 +52,14 @@ const SIDE_W = 86;
 const SIDE_GAP = 10;
 /** The sand sinks once the wave has washed past. */
 const SINK_DELAY = 260;
+/**
+ * Lock delay (Dec 8, players found later levels laggy): a piece that touches down waits at least this long before it
+ * locks, however fast the level, and each slide or turn while it sits there starts the wait again, up to
+ * MAX_LOCK_RESETS times a piece. Before, it locked on its next fall step: 800ms at level 1, but about 230ms by level 16,
+ * and sliding onto a ledge just before a step locked it at once, so presses seemed to be ignored.
+ */
+const LOCK_MS = 500;
+const MAX_LOCK_RESETS = 15;
 
 const randomSeed = () => Math.floor(Math.random() * 2 ** 31);
 const commas = (n: number) => n.toLocaleString('en-US');
@@ -96,6 +105,8 @@ export function CoralStackScreen() {
 
   const tankRef = useRef(tank);
   tankRef.current = tank;
+  /** Slides and turns that restarted this piece's lock delay (see LOCK_MS). */
+  const lockResets = useRef({ dealt: -1, count: 0 });
   const animKey = useRef(0);
   /** Levels: the best level before this run, to tell whether this one beat it. */
   const bestBefore = useRef(saved.bestLevel);
@@ -198,6 +209,9 @@ export function CoralStackScreen() {
     reduced,
     fall,
     resolve,
+    lock: { resting, lockMs: LOCK_MS },
+    // A slide or turn while the piece sits on something starts its lock delay again (and so does landing on a ledge)
+    restartKey: resting(tank) ? `rest${tank.dealt}:${lockResets.current.count}` : `air${tank.dealt}`,
   });
 
   // --- the end of a game, or of a level: a moment to see the tank, then the card ---
@@ -228,12 +242,17 @@ export function CoralStackScreen() {
   const press = useCallback((c: Control) => {
     const t = tankRef.current;
     if (!running || t.phase !== 'falling') return;
-    if (c === 'left' || c === 'right') apply(move(t, c === 'left' ? -1 : 1));
-    else if (c === 'turn') {
-      const next = turn(t);
-      if (next !== t) playSound('flip');
-      apply(next);
-    } else apply(drop(t));
+    if (c === 'drop') {
+      apply(drop(t));
+      return;
+    }
+    const next = c === 'turn' ? turn(t) : move(t, c === 'left' ? -1 : 1);
+    if (c === 'turn' && next !== t) playSound('flip');
+    // Moving while sitting on something counts towards the piece's lock delay restarts
+    const r = lockResets.current;
+    if (r.dealt !== t.dealt) lockResets.current = { dealt: t.dealt, count: 0 };
+    if (next !== t && resting(t) && lockResets.current.count < MAX_LOCK_RESETS) lockResets.current.count++;
+    apply(next);
   }, [running, apply]);
 
   const gestures = useTankGestures({

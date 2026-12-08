@@ -343,6 +343,11 @@ export function fall(tank: Tank): Tank {
   return fits(tank.board, down) ? { ...tank, piece: down, last: null } : lock(tank);
 }
 
+/** Whether the piece is sitting on something: its next fall step would lock it. */
+export function resting(tank: Tank): boolean {
+  return tank.phase === 'falling' && !!tank.piece && !fits(tank.board, { ...tank.piece, row: tank.piece.row + 1 });
+}
+
 /** Drops the piece straight to where it lands. */
 export function drop(tank: Tank): Tank {
   let t = tank;
