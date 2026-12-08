@@ -48,7 +48,7 @@ This file records progress and decisions made during the build so a new session 
 | 39. Fishy on two phones | Next after Go |
 | 40. Go rules | Done (`games/go/rules.ts`, `fastBoard.ts`, `storage.ts`, tests) |
 | 41. Go computer | Done (`games/go/ai.ts`, `computerWorker.ts`, `computer.ts`, tests) |
-| 42. Go screen | Next (mockup of board looks first) |
+| 42. Go screen | Built Dec 8 with the pond board (look C of `design/go-boards/boards.html`); waiting for the owner to check it on the phone |
 | 44. Driftwood palette, paw print sky, Pond Hop's mud puddle (light) and washtub (dark) | Built Dec 4; waiting for the owner to check it on the phone |
 | 45. Pug + Terrier art and deck in the Deck setting | Built Dec 4 (`src/art/Dog.tsx`, `<Garden kind="dog" suit>`, `npm run art:dog` → `dogArt.ts`; mockups `design/dog-deck/`); waiting for the owner to check it |
 | 46. The Pug + Terrier deck runs the games | Built Dec 4: every screen checked; GARDEN_CAST gained `sleeper` (Home's napping wheaten terrier), `second` (the white terrier: Dominoes, Pond Hop) and `king` (Pond Hop's third opponent, the King wheaten terrier); `restingEyes(deck)` keeps dogs' eyes open on Home, About, the icons, Speed and waiting opponents (wins, Aces and sleepers keep their closed eyes); waiting for the owner to check it |
@@ -85,7 +85,7 @@ Waiting on the owner:
 - Offered, no answer yet: a Tap to play switch for Dominoes too (same pick-up-then-place play as Solitaire had).
 - Testers' feedback on Fishy (phase 31).
 
-Next phases when the owner is ready: Go (40–42, PLAN.md "Game 8: Go"), then 39 (Fishy on two phones), then Go on two phones.
+Next phases when the owner is ready: Go is built (40–42, waiting for the owner's check), then 39 (Fishy on two phones), then Go on two phones.
 
 Working with the owner: they work from the phone, so send screenshots (SendUserFile) and give steps to try it. Ask
 before widening a change beyond what was asked (Nov 17: the pull-to-refresh fix went app-wide without saying so, and
@@ -134,7 +134,7 @@ the frames of files the owner may be redrawing (e.g. Koi Garden added backs to 0
 paths as drawn, one transform per cell), add the file to `OWNER_FILES` in `export-art.mjs` so the export never writes
 over it, and check every screen it's on.
 
-Next up: Go (see "Checkers and chess dropped" under Decisions). The owner hasn't reported on Bubble Pals Versus (phase 34) or the Coral Stack changes yet either; fix
+Go (phases 40–42) is built; the owner checks it next (see "Go screen" under Decisions). The owner hasn't reported on Bubble Pals Versus (phase 34) or the Coral Stack changes yet either; fix
 what they find when they do. The owner asked for three falling-block games (Bubble Pals, Coral
 Stack, Tide Swap; PLAN.md "Falling-block games", phases 32–38) before Fishy on two phones, which is now phase 39.
 Testers' feedback on Fishy (phase 31), especially whether fibs get caught too often, is still to come; fix what they find. All multiplayer decisions are in PLAN.md "Playing together on two phones"; Speed with a friend is planned there but
@@ -814,6 +814,21 @@ token stays, still tested).
   (a wiped-out side scores 0), and they can crawl along the first line; 3×3 playout patterns would be the next
   strength step if Hard feels weak. `computer.ts` (`makeComputer`: `think` answers only the newest question, `stop`)
   runs `computerWorker.ts`, or the main thread where there are no workers.
+- Go screen (phase 42, Dec 8): the owner chose look C of the mockup, the pond board: `Board.tsx` (`GoBoard`) draws
+  `POND_LOOK[pondFor(palette, mode)]` water inside a rim of the pond's edge-stone colors, lines and star points in its
+  `mark` color, stones as in the mockup (`STONE`: cream #FFFBF2 / ink #24323B; in dark mode the ink stone gets a pale
+  rim #6F8590 so it shows on dark water). `pointAt` turns a tap into the nearest point (the screen listens on the board's
+  wrapper), `pointName` gives Go names (A–J without I, rows from the bottom) for screen readers. Tap once for the
+  see-through stone, the same point again to place it, elsewhere to move it; an illegal point (`whyIllegal`) plays
+  `invalid`, shakes the see-through stone for 450ms and the status says why (a stone already there just says so). Arrow
+  keys move the stone and Enter places it. The computer (`makeComputer`, made once per screen) is asked on its turn and
+  shows "thinking" at least 550ms (half with Reduce motion); the menu and Rules hold it, and it asks again after. Passes
+  show in the status from the state ("The octopus passed. Pass too to end the game, or keep playing"), so they survive
+  a restart. Marking: faint stones, the count's squares, a live "You 34 · Octopus 52½" line, Keep playing / Done; any tap
+  on a group toggles it, in both modes. The end card has See the board (the counted board stays, with New game) and
+  Play again. Friend mode calls the sides Cream and Ink and shows the deck's `second` character for ink. New sound
+  `stone` (a short click and knock); captures add `pop`, a whole tone higher per stone up to seven. Go is last on Home,
+  icon `GoIcon`.
 - Fishy with hands of five (five cards showing, the rest face down) was built and then undone at the owner's request
   (commit c68ecf1 has it, if it's ever wanted again). The rules are back to seeing your whole hand, with 18 cards set
   aside in two-player games.

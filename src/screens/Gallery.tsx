@@ -196,6 +196,7 @@ const SOUND_LABELS: Record<SoundName, string> = {
   pop: 'Bubble Pals: pop',
   thunk: 'Bubble Pals: pebbles drop in',
   wave: 'Coral Stack: wave',
+  stone: 'Go: a stone is placed',
 };
 
 /** A Solitaire-style column: face-down cards overlap 10px, face-up cards 24px. */

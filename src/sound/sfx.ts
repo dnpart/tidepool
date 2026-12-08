@@ -2,10 +2,10 @@
 // Every sound is short (under 0.4s), soft and rounded: sine or triangle waves and filtered noise.
 
 export type SoundName =
-  | 'tap' | 'flip' | 'land' | 'invalid' | 'foundation' | 'win' | 'speedFast' | 'whoosh' | 'splash' | 'swish' | 'skip' | 'gloop' | 'boop' | 'blub' | 'pop' | 'thunk' | 'wave';
+  | 'tap' | 'flip' | 'land' | 'invalid' | 'foundation' | 'win' | 'speedFast' | 'whoosh' | 'splash' | 'swish' | 'skip' | 'gloop' | 'boop' | 'blub' | 'pop' | 'thunk' | 'wave' | 'stone';
 
 export const SOUND_NAMES: readonly SoundName[] = [
-  'tap', 'flip', 'land', 'invalid', 'foundation', 'win', 'speedFast', 'whoosh', 'splash', 'swish', 'skip', 'gloop', 'boop', 'blub', 'pop', 'thunk', 'wave',
+  'tap', 'flip', 'land', 'invalid', 'foundation', 'win', 'speedFast', 'whoosh', 'splash', 'swish', 'skip', 'gloop', 'boop', 'blub', 'pop', 'thunk', 'wave', 'stone',
 ];
 
 let enabled = true;
@@ -102,6 +102,24 @@ function noise(ac: BaseAudioContext): AudioBufferSourceNode {
 type Recipe = (ac: BaseAudioContext, out: AudioNode, t: number, pitch: number) => void;
 
 export const RECIPES: Record<SoundName, Recipe> = {
+  // Go: a stone set down on the board, a short bright click with a soft knock under it
+  stone: (ac, out, t) => {
+    const src = noise(ac);
+    const filter = ac.createBiquadFilter();
+    const gain = ac.createGain();
+    filter.type = 'bandpass';
+    filter.frequency.value = 3400;
+    filter.Q.value = 2.2;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(1.1, t + 0.002);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.035);
+    src.connect(filter).connect(gain).connect(out);
+    src.start(t);
+    src.stop(t + 0.045);
+    tone(ac, out, { wave: 'sine', freq: 1250, freqEnd: 1050, start: t, dur: 0.08, peak: 0.35, attack: 0.002 });
+    tone(ac, out, { wave: 'triangle', freq: 210, freqEnd: 170, start: t, dur: 0.07, peak: 0.4, attack: 0.003 });
+  },
+
   // Bloop: sine sweeping 420 → 900 Hz over 0.12s, faded out by 0.25s
   tap: (ac, out, t) => tone(ac, out, { wave: 'sine', freq: 420, freqEnd: 900, glide: 0.12, start: t, dur: 0.25, peak: 0.9 }),
 

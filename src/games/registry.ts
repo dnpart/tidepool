@@ -6,6 +6,8 @@ import { BubblePalsScreen } from './bubblepals/BubblePalsScreen';
 import { BlackjackScreen } from './blackjack/BlackjackScreen';
 import { CoralStackIcon } from './coralstack/CoralStackIcon';
 import { CoralStackScreen } from './coralstack/CoralStackScreen';
+import { GoIcon } from './go/GoIcon';
+import { GoScreen } from './go/GoScreen';
 import { FishyIcon } from './fishy/FishyIcon';
 import { FishyScreen } from './fishy/FishyScreen';
 import { DominoesIcon } from './dominoes/DominoesIcon';
@@ -101,6 +103,13 @@ export const GAMES: GameEntry[] = [
     description: () => 'Swap columns so friends land on their twins',
     icon: TideSwapIcon,
     component: TideSwapScreen,
+  },
+  {
+    id: 'go',
+    title: 'Go',
+    description: (d) => `Surround more of the pond than the ${d.names.opponent}`,
+    icon: GoIcon,
+    component: GoScreen,
   },
 ];
 

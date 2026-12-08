@@ -1251,7 +1251,7 @@ Then Go (see "Game 8: Go"; the owner asked on Dec 7 for it before Fishy together
 
 40. **Go rules.** Captures, ko, suicide, passes, area scoring and guessing dead stones. Checkpoint: all tests pass.
 41. **Go computer.** Easy, Medium and Hard in a worker. Checkpoint: all tests pass, and Hard beats Easy.
-42. **Go screen**, after the owner picks a look from the mockup: against the computer and pass-the-phone, the danger
+42. **Go screen** (built Dec 8 with look C, the pond board), after the owner picks a look from the mockup: against the computer and pass-the-phone, the danger
     hint, the end-of-game marking, Rules and the Home entry. Checkpoint: play both on the phone.
 
 Phase 39 (Fishy together) follows, and Go on two phones after it.
