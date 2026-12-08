@@ -1126,9 +1126,10 @@ straight to each other with WebRTC. There is no server. They swap two QR codes t
 
 These apply to every game played together.
 
-- **No server, ever.** A small server would let everyone join by scanning one code, or play from different places,
-  but the owner turned it down: Tidepool stays offline, "sends nothing anywhere" (as the About page says), and needs no
-  server running around the clock. Everyone plays on the same Wi-Fi or the same phone's hotspot.
+- **No server, ever** (changed Dec 8, 2026; see "Playing online with room codes"). It was: a small server would let
+  everyone join by scanning one code, or play from different places, but the owner turned it down so Tidepool stays
+  offline and "sends nothing anywhere". Playing nearby still works that way, with no server and no internet: the same
+  Wi-Fi or one phone's hotspot. Playing online adds a tiny room-code service that keeps nothing.
 - **Each game has its own "Play with a friend"** in its in-game menu. No shared lobby on Home.
 - **The host is the referee** (races are the exception; see "Racing on two phones"). The phone that taps Start a game holds the real game state and checks every move with
   the game's own `rules.ts`; the other phones send what they want to do and show what the host sends back. This is why
@@ -1147,9 +1148,11 @@ These apply to every game played together.
 - **Names.** Everyone without a name is "friend", so the first time someone plays together without a name, ask "What
   should your friend see you as?" and save it in Settings.
 - **The host's phone must stay open.** If it locks or leaves the app, everyone pauses until it comes back.
-- **Brave and the APK.** Everyone needs Chrome until there is an APK (Capacitor, built in GitHub Actions; see
+- **Brave and the APK.** Nearby play needs Chrome until there is an APK (Capacitor, built in GitHub Actions; see
   CLAUDE.md). An APK needs "install unknown apps" allowed on the phone, so the Chrome link stays the easy way in for
-  testers.
+  testers. Online play may work in Brave (its WebRTC policy hides local addresses, which online play doesn't need);
+  to be tried. The owner is staying on the website for now (Dec 8): online play doesn't need an app, and the room-code
+  service will accept the app's address too if one is made later.
 - **When a game can be played together, update Home's tip** "Playing together is coming".
 - **Testing:** two Playwright pages in one Chromium (fake camera flags, codes passed with the `tidepool-code` event),
   then the owner on two phones.
@@ -1188,9 +1191,49 @@ except through pebbles, so these games don't use a referee:
 Each phone turns the board so its own corner is at the bottom; marble colors stay with each person, so "blue" means
 the same marbles on every phone.
 
+### Playing online with room codes (Dec 8, 2026)
+
+The owner asked for online play, so friends who aren't on the same Wi-Fi can race too, without the owner managing
+anyone's data. Chosen: room codes (option B) over swapping invite links by text message with no server at all
+(option A, clunky and unable to connect some pairs without a relay).
+
+- **Play with a friend** offers **Online** (a room code; needs the internet) and **Nearby** (the QR swap as now; no
+  internet needed, works on a hotspot with no data). Online comes first.
+- **Room codes.** The host taps Online and gets a short code, four characters with no look-alikes (no 0/O, 1/I/L),
+  shown large with a Share button that sends a link (`…/tidepool/#/join/K7MQ`) through the phone's share sheet. The
+  friend types the code or opens the link. A room lasts 10 minutes if nobody joins, and closes once the phones are
+  linked. Both phones must be in the same game and version, as now.
+- **The room service** is a Cloudflare Worker with one Durable Object per room (`worker/` in this repo). Each phone
+  opens a WebSocket to the room; the service passes the WebRTC offer, answer and addresses between them and nothing
+  else, then closes. It writes nothing to disk, has request logging turned off, and never sees names, decks or moves:
+  the hello and the game travel phone to phone over the encrypted WebRTC link, exactly as nearby. It accepts requests
+  only from the Pages site (and later the app). It limits how many rooms one address can open per minute.
+- **Getting through.** STUN from `stun.cloudflare.com` (free) finds each phone's public address. Pairs that can't
+  connect directly (often mobile data) go through Cloudflare's TURN relay; the Worker hands each phone short-lived
+  relay credentials, so no key ships in the app. Relayed traffic is encrypted end to end; the relay can't read it.
+  Tidepool's messages are tiny, far inside Cloudflare's free monthly allowance (1,000 GB at the time of writing; check
+  it and whether a card is needed before turning the relay on).
+- **Privacy, honestly.** The service sees internet addresses for the minute or so it takes to connect, as any website
+  does, and keeps nothing. The About page's privacy part changes to say so ("Online play passes a connection code
+  through a small service that keeps nothing"). Friends only, by code: no matching with strangers, no accounts, no
+  chat.
+- **A lost link** online: Connect again makes a new room on the host (same code shown again if still open) and the
+  guest rejoins; the race carries on as now. `race.ts`, `useRace`, `session.ts` and the games don't change: only the
+  connect step does (`link.ts` gains the STUN and TURN servers and trickled addresses for online).
+- **Deploy.** GitHub Actions deploys the Worker with wrangler when `worker/` changes, using repository secrets
+  `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and sets the relay key (`TURN_KEY_ID`, `TURN_KEY_API_TOKEN`) as
+  Worker secrets. The owner makes the Cloudflare account and adds the secrets; the keys never go in chat or the code.
+  The workers.dev name is public, so it shouldn't hold the owner's real name.
+- **Testing:** the Worker's own tests (rooms, expiry, two joiners, a third refused, the address limit), two Playwright
+  pages through the Worker running locally, a run forced through the relay, then the owner and a friend on different
+  networks (one on mobile data).
+- **Pond Hop for four** uses room codes: everyone types the same code, the host links to each guest through the room
+  (the star above), and there are no six QR scans. Nearby stays for two-phone games.
+
 ### Which games, and in what order
 
-Decided Dec 8: **Bubble Pals, then Tide Swap, then Pond Hop for up to four, then Fishy, Go and Dominoes.** Speed stays
+Decided Dec 8: **Bubble Pals, then Tide Swap, then online play with room codes, then Pond Hop for up to four, then
+Fishy, Go and Dominoes.** Speed stays
 last.
 
 - **Fishy** (see "Game 7: Fishy"), two people. Turn-based, one small message per turn, and every player gets
@@ -1298,8 +1341,13 @@ Then racing on two phones (see "Racing on two phones"; the owner reordered on De
     Checkpoint: the owner and a friend race on two phones in Chrome, including a dropped connection, and on a hotspot.
 49. **Tide Swap together**, on the same pieces (moved into `games/falling/useFriendGame.ts` and `FriendCards.tsx`).
     Built Dec 8. Checkpoint: as for 48.
-50. **Pond Hop for up to four phones**: the host links to each guest in turn, the board turned to each phone's corner,
-    empty seats played by the computer. Checkpoint: three or four phones play a full game.
+Then online play (see "Playing online with room codes"):
+
+50. **Online play with room codes**: the Worker and its rooms, STUN and the TURN relay, Online and Nearby in Play with
+    a friend for Bubble Pals and Tide Swap, the share link, the About page's privacy part, the deploy. Checkpoint: the
+    owner and a friend race on different networks, one on mobile data; and try it in Brave.
+51. **Pond Hop for up to four phones**, joining by room code: the host links to each guest in turn, the board turned to
+    each phone's corner, empty seats played by the computer. Checkpoint: three or four phones play a full game.
 
 Then phase 39 (Fishy together), Go on two phones, Dominoes together, Speed together, and the APK.
 

@@ -45,7 +45,7 @@ This file records progress and decisions made during the build so a new session 
 | 36. Coral Stack screen | Built, then Versus swapped for Levels at the owner's request, then shapes and colors that unlock by level (Nov 7); waiting for the owner to check it |
 | 37. Tide Swap rules | Done (`games/tideswap/rules.ts`, `ai.ts`, `storage.ts`, tests) |
 | 38. Tide Swap screen | Built, then reworked at the owner's requests (flick down to drop, drag to swap, Next boxes, whole-column swaps, Solo pearl levels); waiting for the owner to check it |
-| 39. Fishy on two phones | After phases 48–50 (the owner reordered on Dec 8) |
+| 39. Fishy on two phones | After phases 48–51 (the owner reordered on Dec 8) |
 | 40. Go rules | Done (`games/go/rules.ts`, `fastBoard.ts`, `storage.ts`, tests) |
 | 41. Go computer | Done (`games/go/ai.ts`, `computerWorker.ts`, `computer.ts`, tests) |
 | 42. Go screen | Built Dec 8 with the pond board (look C of `design/go-boards/boards.html`); waiting for the owner to check it on the phone |
@@ -55,7 +55,8 @@ This file records progress and decisions made during the build so a new session 
 | 47. Driftwood card backs for every deck, and the dog deck's backs | Built Dec 4 after the owner approved the mockup (`design/driftwood-backs/backs.html`, now drawn from the app's own code): `src/cards/DriftwoodBacks.tsx` (`DRIFTWOOD_BACKS`: Driftwood shore `drift<Deck>`, Tide watch `driftCats`; Paddle, Princess cushion, First snow, Dog bed, Stick hunt) and `koiDogs` in `KoiBacks.tsx`; all 42 deck-and-palette backs differ now; waiting for the owner to check it on the phone |
 | 48. Bubble Pals on two phones, and the shared race pieces | Built Dec 8 (`together/race.ts`, `useRace.ts`, `session.ts`, `Connect.tsx`); tested with two Playwright pages; waiting for the owner and a friend to try it on two phones (and on a hotspot) |
 | 49. Tide Swap on two phones | Built Dec 8 on the shared pieces (`games/falling/useFriendGame.ts`, `FriendCards.tsx`); tested with two Playwright pages; waiting for the owner and a friend to try it |
-| 50. Pond Hop for up to four phones | Next |
+| 50. Online play with room codes (PLAN.md "Playing online with room codes") | Next: waiting for the owner's Cloudflare account and repository secrets |
+| 51. Pond Hop for up to four phones, joining by room code | After 50 |
 
 ## Where things stand (Dec 4)
 
@@ -88,7 +89,7 @@ Waiting on the owner:
 - Offered, no answer yet: a Tap to play switch for Dominoes too (same pick-up-then-place play as Solitaire had).
 - Testers' feedback on Fishy (phase 31).
 
-Next phases when the owner is ready (the owner's order, Dec 8): 48 Bubble Pals and 49 Tide Swap on two phones are built (waiting for their check on two phones), then 50 Pond Hop for up to four phones, then 39 (Fishy on two phones), Go and Dominoes on two phones.
+Next phases when the owner is ready (the owner's order, Dec 8): 48 Bubble Pals and 49 Tide Swap on two phones are built (waiting for their check on two phones), then 50 online play with room codes (Dec 8: the owner chose a tiny room-code service on Cloudflare that keeps nothing, and to stay on the website rather than an app for now), then 51 Pond Hop for up to four phones by room code, then 39 (Fishy on two phones), Go and Dominoes on two phones.
 
 Working with the owner: they work from the phone, so send screenshots (SendUserFile) and give steps to try it. Ask
 before widening a change beyond what was asked (Nov 17: the pull-to-refresh fix went app-wide without saying so, and
