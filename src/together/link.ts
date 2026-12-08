@@ -11,6 +11,8 @@ export interface Channel {
   send(text: string): void;
   listen(onMessage: (text: string) => void): void;
   readonly open: boolean;
+  /** Called once if the line closes (either phone). */
+  onClose(handler: () => void): void;
   close(): void;
 }
 
@@ -49,6 +51,7 @@ function channelOpen(channel: RTCDataChannel): Promise<Channel> {
     get open() {
       return channel.readyState === 'open';
     },
+    onClose: (h) => channel.addEventListener('close', h, { once: true }),
     close: () => channel.close(),
   };
   if (channel.readyState === 'open') return Promise.resolve(wrapped);

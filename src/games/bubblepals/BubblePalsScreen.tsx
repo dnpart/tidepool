@@ -1,7 +1,11 @@
-// Bubble Pals (PLAN.md "Game 8: Bubble Pals"): Solo, and Versus against the deck's racer. The rules run in rules.ts
-// and the opponent in ai.ts; this screen keeps time for each tank (useTankLoop), hands pebbles between them, and shows
-// what happened with sounds, words and animation.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+// Bubble Pals (PLAN.md "Game 8: Bubble Pals"): Solo, Versus against the deck's racer, and Versus against a friend on
+// another phone (PLAN.md "Racing on two phones"). The rules run in rules.ts and the opponent in ai.ts; this screen keeps
+// time for each tank (useTankLoop), hands pebbles between them, and shows what happened with sounds, words and
+// animation. With a friend, each phone runs its own tank and useRace carries pebbles, pauses and the result.
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Segmented } from '../../settings/controls';
+import type { Session } from '../../together/session';
+import { useRace } from '../../together/useRace';
 import { capitalize, DECKS } from '../../decks/decks';
 import { useDeck } from '../../decks/useDeck';
 import buttons from '../../screens/Buttons.module.css';
@@ -18,7 +22,7 @@ import shared from '../falling/Falling.module.css';
 import { Incoming } from '../falling/Incoming';
 import { ModePicker } from '../falling/ModePicker';
 import { Overlay } from '../falling/Overlay';
-import { PACE_NAMES } from '../falling/speed';
+import { PACE_NAMES, PACES } from '../falling/speed';
 import { usePauseWhenHidden, usePlayKeys } from '../falling/usePlayKeys';
 import { useTankGestures } from '../falling/useTankGestures';
 import { useTankLoop } from '../falling/useTankLoop';
@@ -45,6 +49,16 @@ import {
 import { load, save, type Mode, type SavedBubblePals } from './storage';
 import { PalsTank, TANK_ROWS, type PalsAnimation } from './Tank';
 
+const Connect = lazy(() => import('../../together/Connect').then((m) => ({ default: m.Connect })));
+
+/** What the friend's phone needs to draw this tank. */
+interface PalsSnap {
+  board: Tank['board'];
+  piece: Tank['piece'];
+  incoming: number;
+  busy: boolean;
+}
+
 const END_MS = 700;
 const JELLY_LEVEL = 5;
 /** The opponent's thinking time when a piece comes out, and the time between its presses. */
@@ -64,9 +78,8 @@ const commas = (n: number) => n.toLocaleString('en-US');
 const pebbles = (n: number) => `${n} ${n === 1 ? 'pebble' : 'pebbles'}`;
 const PEBBLE = <Friend kind="pebble" cx={0} cy={0} size={30} />;
 
-/** Both sides of Versus share a seed, so they get the same pairs. */
-function makeTanks(m: Mode): [Tank, Tank] {
-  const seed = randomSeed();
+/** Both sides of Versus share a seed, so they get the same pairs (with a friend, the host's seed). */
+function makeTanks(m: Mode, seed = randomSeed()): [Tank, Tank] {
   return m === 'versus'
     ? [newTank({ seed }), newTank({ seed })]
     : [newTank({ seed, fifthAt: JELLY_LEVEL }), newTank({ seed })];
@@ -79,11 +92,19 @@ export function BubblePalsScreen() {
   const rival = DECKS[useDeck()].names.opponent;
 
   const [saved, setSaved] = useState<SavedBubblePals>(load);
-  const mode = saved.mode;
-  const versus = mode === 'versus';
   const pace = saved.pace;
 
-  const [first] = useState(() => makeTanks(mode));
+  // --- playing a friend on another phone ---
+  const [session, setSession] = useState<Session | null>(null);
+  /** The connect screen: off, a new friend, or the same friend again after a lost link. */
+  const [connecting, setConnecting] = useState<false | 'new' | 'again'>(false);
+  const friendRef = useRef<{ name: string; deck: Session['friend']['deck'] } | null>(null);
+  if (session) friendRef.current = session.friend;
+
+  const mode: Mode = session || connecting === 'again' ? 'versus' : saved.mode;
+  const versus = mode === 'versus';
+
+  const [first] = useState(() => makeTanks(saved.mode));
   const [tank, setTank] = useState<Tank>(first[0]);
   const [opp, setOpp] = useState<Tank>(first[1]);
   const [started, setStarted] = useState(false);
@@ -106,12 +127,64 @@ export function BubblePalsScreen() {
   const seconds = useRef(0);
   const areaRef = useRef<HTMLDivElement>(null);
 
-  const youLost = tank.phase === 'over';
-  const oppLost = versus && opp.phase === 'over';
+  /** A fresh game; `start` skips the Start card. */
+  const reset = useCallback((m: Mode, start: boolean, seed?: number) => {
+    const [a, b] = makeTanks(m, seed);
+    tankRef.current = a;
+    oppRef.current = b;
+    setTank(a);
+    setOpp(b);
+    seconds.current = 0;
+    setAnim(null);
+    setShout(null);
+    setOppBusy(false);
+    setStatus('');
+    setShowEnd(false);
+    setPaused(false);
+    setMenuOpen(false);
+    setStarted(start);
+  }, []);
+
+  const race = useRace<PalsSnap>({
+    session,
+    pace,
+    onGo: (seed) => reset('versus', true, seed),
+    onSnapshot: (snap, secs) => {
+      const next: Tank = { ...oppRef.current, board: snap.board, piece: snap.piece, incoming: snap.incoming };
+      oppRef.current = next;
+      setOpp(next);
+      setOppBusy(snap.busy);
+      // The host's clock sets the speed for both
+      if (session?.role === 'guest') seconds.current = secs;
+    },
+    onPebbles: (n) => {
+      const t = tankRef.current;
+      const next = { ...t, incoming: t.incoming + n };
+      tankRef.current = next;
+      setTank(next);
+      setStatus(`${friendRef.current?.name ?? 'Your friend'} sent ${pebbles(n)}`);
+      playSound('whoosh');
+    },
+  });
+  const rs = race.state;
+  const friend = rs ? friendRef.current : null;
+  /** The other side, in words: the friend's name or "the octopus". */
+  const them = friend ? friend.name : `the ${rival}`;
+  const Them = friend ? friend.name : `The ${rival}`;
+  const themShort = friend ? friend.name : capitalize(rival);
+
+  const youLost = rs ? rs.loser === 'me' : tank.phase === 'over';
+  const oppLost = rs ? rs.loser === 'them' : versus && opp.phase === 'over';
   const over = youLost || oppLost;
-  const running = started && !paused && !menuOpen && !rulesOpen && !over;
-  const dimmed = started && (paused || menuOpen || rulesOpen);
-  const idleStatus = versus ? 'First tank to fill up loses' : 'Pop four of a kind';
+  const busy = menuOpen || rulesOpen || connecting !== false;
+  const running = rs ? race.racing && !busy : started && !paused && !busy && !over;
+  const myPause = rs?.paused?.by === 'me';
+  const dimmed = rs ? rs.stage === 'playing' && (!!rs.paused || !rs.linked || busy) : started && (paused || menuOpen || rulesOpen);
+  const idleStatus = rs?.waiting
+    ? 'Your tank is full…'
+    : rs && rs.stage !== 'playing'
+      ? `Playing with ${them}`
+      : versus ? 'First tank to fill up loses' : 'Pop four of a kind';
 
   const update = (next: SavedBubblePals) => {
     setSaved(next);
@@ -133,8 +206,17 @@ export function BubblePalsScreen() {
     return () => ro.disconnect();
   }, [mode]);
 
-  // Pause when the app goes to the background
-  usePauseWhenHidden(useCallback(() => setPaused(true), []));
+  // Pause when the app goes to the background (with a friend, both phones pause)
+  const dispatchRace = race.dispatch;
+  usePauseWhenHidden(useCallback(() => {
+    setPaused(true);
+    dispatchRace({ kind: 'pause', away: true });
+  }, [dispatchRace]));
+
+  // With a friend, the menu and How to play pause both phones too
+  useEffect(() => {
+    if (busy && connecting === false) dispatchRace({ kind: 'pause', away: false });
+  }, [busy, connecting, dispatchRace]);
 
   // Versus speeds up with playing time (pauses don't count)
   useEffect(() => {
@@ -143,8 +225,17 @@ export function BubblePalsScreen() {
     return () => clearInterval(t);
   }, [running, versus]);
 
-  /** Pebbles either side has sent go into the other's waiting row. */
+  /** Pebbles either side has sent go into the other's waiting row (with a friend, off to their phone). */
   const passPebbles = useCallback(() => {
+    if (rs) {
+      const t = tankRef.current;
+      if (!t.outgoing) return;
+      const next = { ...t, outgoing: 0 };
+      tankRef.current = next;
+      setTank(next);
+      dispatchRace({ kind: 'send', pebbles: t.outgoing });
+      return;
+    }
     const a = tankRef.current, b = oppRef.current;
     if (!a.outgoing && !b.outgoing) return;
     const [a2, b2] = exchange(a, b);
@@ -156,7 +247,7 @@ export function BubblePalsScreen() {
       setStatus(`The ${rival} sent ${pebbles(b.outgoing)}`);
       playSound('whoosh');
     }
-  }, [rival]);
+  }, [rival, rs, dispatchRace]);
 
   /** Your tank moves on, with the sounds, words and animation for what just happened. */
   const apply = useCallback((next: Tank) => {
@@ -195,7 +286,7 @@ export function BubblePalsScreen() {
         playSound('thunk');
       } else setAnim(null);
       const words = [
-        versus && e.sent ? `${capitalize(pebbles(e.sent))} for the ${rival}!` : '',
+        versus && e.sent ? `${capitalize(pebbles(e.sent))} for ${them}!` : '',
         e.cancelled ? `You cancelled ${pebbles(e.cancelled)}.` : '',
         e.pebbles.length ? `${capitalize(pebbles(e.pebbles.length))} dropped in.` : '',
       ].filter(Boolean);
@@ -204,7 +295,7 @@ export function BubblePalsScreen() {
       if (versus && e.sent) playSound('whoosh');
       if (versus) passPebbles();
     }
-  }, [versus, rival, passPebbles]);
+  }, [versus, them, passPebbles]);
 
   /** The opponent's tank moves on: quietly, apart from passing pebbles. */
   const applyOpp = useCallback((next: Tank) => {
@@ -224,7 +315,7 @@ export function BubblePalsScreen() {
     tankRef,
     apply,
     running,
-    fallMs: () => (versus ? versusFallMs(pace, seconds.current) : soloFallMs(level(tankRef.current))),
+    fallMs: () => (versus ? versusFallMs(rs ? rs.pace : pace, seconds.current) : soloFallMs(level(tankRef.current))),
     reduced,
     fall,
     resolve,
@@ -233,7 +324,7 @@ export function BubblePalsScreen() {
     tank: opp,
     tankRef: oppRef,
     apply: applyOpp,
-    running: running && versus,
+    running: running && versus && !rs,
     fallMs: () => versusFallMs(pace, seconds.current),
     reduced,
     fall,
@@ -242,7 +333,7 @@ export function BubblePalsScreen() {
 
   // --- the opponent: picks a place when its piece comes out, then presses its way there and drops ---
   useEffect(() => {
-    if (!running || !versus || opp.phase !== 'falling') return;
+    if (!running || !versus || rs || opp.phase !== 'falling') return;
     const timing = OPPONENT[pace];
     const target = choosePlacement(oppRef.current, pace);
     let timer: ReturnType<typeof setTimeout>;
@@ -256,13 +347,27 @@ export function BubblePalsScreen() {
     };
     timer = setTimeout(step, timing.think);
     return () => clearTimeout(timer);
-  }, [running, versus, opp.phase, opp.dealt, pace, applyOpp]);
+  }, [running, versus, !!rs, opp.phase, opp.dealt, pace, applyOpp]);
+
+  // --- with a friend: show them your tank as it changes, and say when it fills up ---
+  const sendSnap = race.sendSnap;
+  const linked = !!rs?.linked;
+  useEffect(() => {
+    if (!linked) return;
+    const e = tank.last;
+    sendSnap({ board: tank.board, piece: tank.piece, incoming: tank.incoming, busy: e?.kind === 'pop' && e.link.chain > 1 }, seconds.current);
+  }, [tank, linked, sendSnap]);
+  useEffect(() => {
+    if (rs && tank.phase === 'over') dispatchRace({ kind: 'filled' });
+  }, [!!rs, tank.phase, dispatchRace]);
 
   // --- the end: a moment to see the tanks, then the card ---
   useEffect(() => {
     if (!over) return;
     let best = false;
-    if (versus) {
+    if (rs) {
+      // A friend's games keep their own tally, just for this time together
+    } else if (versus) {
       const tally: [number, number] = youLost ? [saved.tally[0], saved.tally[1] + 1] : [saved.tally[0] + 1, saved.tally[1]];
       update({ ...saved, tally });
     } else if (tank.score > saved.best) {
@@ -306,29 +411,36 @@ export function BubblePalsScreen() {
 
   usePlayKeys(running, press);
 
-  /** A fresh game in this mode; `start` skips the Start card. */
-  const reset = (m: Mode, start: boolean) => {
-    const [a, b] = makeTanks(m);
-    tankRef.current = a;
-    oppRef.current = b;
-    setTank(a);
-    setOpp(b);
-    seconds.current = 0;
-    setAnim(null);
-    setShout(null);
-    setOppBusy(false);
-    setStatus('');
-    setShowEnd(false);
-    setPaused(false);
-    setMenuOpen(false);
-    setStarted(start);
-    if (start) playSound('whoosh');
-  };
-
   const changeMode = (m: Mode) => {
     if (m === mode) return;
     update({ ...saved, mode: m });
     reset(m, false);
+  };
+
+  // --- connecting and leaving ---
+  const openConnect = () => {
+    setMenuOpen(false);
+    setPaused(false);
+    setConnecting('new');
+  };
+  const connected = (s: Session) => {
+    if (connecting === 'new') reset('versus', false);
+    session?.close();
+    setConnecting(false);
+    setSession(s);
+  };
+  /** Stop playing with the friend: back to the computer, on the Start card. */
+  const leave = () => {
+    dispatchRace({ kind: 'leave' });
+    session?.close();
+    setSession(null);
+    setConnecting(false);
+    friendRef.current = null;
+    reset(saved.mode, false);
+  };
+  const closeMenu = () => {
+    setMenuOpen(false);
+    if (myPause && !rs?.paused?.away) dispatchRace({ kind: 'resume' });
   };
 
   const next = preview(tank);
@@ -337,6 +449,19 @@ export function BubblePalsScreen() {
   const modePicker = (id: string) => (
     <ModePicker id={id} mode={mode} pace={pace} rival={rival} onMode={changeMode} onPace={(p) => update({ ...saved, pace: p })} />
   );
+  const tally = rs ? rs.tally : saved.tally;
+  const racer = (eyes: 'open' | 'happy' | 'sleepy', size: number, wave = false, className?: string) => (
+    <RacerFace eyes={eyes} size={size} wave={wave} className={className} deck={friend?.deck} />
+  );
+
+  // Which card shows over the game with a friend (one at a time)
+  const friendCard = !rs || connecting !== false || menuOpen || rulesOpen
+    ? null
+    : rs.left ? 'left'
+      : !rs.linked ? 'lost'
+        : rs.stage === 'lobby' ? 'lobby'
+          : rs.stage === 'over' ? (showEnd ? 'end' : null)
+            : rs.paused ? 'paused' : null;
 
   return (
     <main
@@ -347,13 +472,13 @@ export function BubblePalsScreen() {
       <header className={shared.topBar}>
         <BackButton />
         <h1 className={shared.title}>Bubble Pals</h1>
-        <span className={shared.tag}>{versus ? PACE_NAMES[pace] : `Level ${level(tank)}`}</span>
+        <span className={shared.tag}>{rs ? PACE_NAMES[rs.pace] : versus ? PACE_NAMES[pace] : `Level ${level(tank)}`}</span>
         <button
           type="button"
           className={buttons.iconButton}
           aria-label="Game menu"
           aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((o) => !o)}
+          onClick={() => (menuOpen ? closeMenu() : setMenuOpen(true))}
         >
           <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
             <circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" />
@@ -379,12 +504,12 @@ export function BubblePalsScreen() {
           </div>
 
           {versus ? (
-            <aside className={shared.side} aria-label={`The ${rival}`}>
+            <aside className={shared.side} aria-label={Them}>
               <div className={shared.sideCard}>
                 <div className={shared.avatar} data-busy={oppBusy || undefined}>
-                  <RacerFace eyes={oppLost ? 'sleepy' : oppBusy ? 'happy' : 'open'} size={52} />
+                  {racer(oppLost ? 'sleepy' : oppBusy ? 'happy' : 'open', 52)}
                 </div>
-                <span className={shared.sideName}>The {rival}</span>
+                <span className={shared.sideName}>{Them}</span>
               </div>
               <div className={shared.mini}>
                 <Incoming count={opp.incoming} width={MINI_CELL * COLS} small words={pebbles} icon={PEBBLE} />
@@ -393,16 +518,16 @@ export function BubblePalsScreen() {
                   data-mode={settings.mode}
                   style={{ width: MINI_CELL * COLS, height: Math.round(MINI_CELL * TANK_ROWS), borderRadius: 9 }}
                   role="img"
-                  aria-label={`The ${rival}'s tank: ${friendsIn(opp)} friends${opp.incoming ? `, ${pebbles(opp.incoming)} coming` : ''}`}
+                  aria-label={`${friend ? `${friend.name}'s` : `The ${rival}'s`} tank: ${friendsIn(opp)} friends${opp.incoming ? `, ${pebbles(opp.incoming)} coming` : ''}`}
                 >
                   <PalsTank board={opp.board} piece={opp.piece} landing={null} anim={null} smooth={false} />
                 </div>
               </div>
-              <div className={shared.sideCard} role="img" aria-label={`Wins: you ${saved.tally[0]}, the ${rival} ${saved.tally[1]}`}>
+              <div className={shared.sideCard} role="img" aria-label={`Wins: you ${tally[0]}, ${them} ${tally[1]}`}>
                 <span className={shared.sideLabel}>Wins</span>
                 <span className={shared.wins} aria-hidden="true">
-                  <span>You</span><b>{saved.tally[0]}</b>
-                  <span>{capitalize(rival)}</span><b>{saved.tally[1]}</b>
+                  <span>You</span><b>{tally[0]}</b>
+                  <span>{themShort}</span><b>{tally[1]}</b>
                 </span>
               </div>
             </aside>
@@ -437,15 +562,30 @@ export function BubblePalsScreen() {
       <p className={shared.status} role="status">{status || idleStatus}</p>
       <Controls onPress={press} disabled={!running} />
 
+      {race.count !== null && connecting === false && (
+        <div className={shared.countdown} role="status" aria-label={`Starting in ${race.count}`}>
+          <span key={race.count}>{race.count}</span>
+        </div>
+      )}
+
       {menuOpen && (
         <>
-          <div className={shared.scrim} onClick={() => setMenuOpen(false)} />
+          <div className={shared.scrim} onClick={closeMenu} />
           <div className={`panel ${shared.menu}`} role="dialog" aria-label="Game menu">
-            <button type="button" className={shared.menuItem} data-primary onClick={() => setMenuOpen(false)} autoFocus>
-              {started && !over ? 'Resume' : 'Close'}
+            <button type="button" className={shared.menuItem} data-primary onClick={closeMenu} autoFocus>
+              {rs ? (myPause ? 'Resume' : 'Close') : started && !over ? 'Resume' : 'Close'}
             </button>
-            {modePicker('menu')}
-            <button type="button" className={shared.menuItem} onClick={() => reset(mode, true)}>New game</button>
+            {rs ? (
+              <button type="button" className={shared.menuItem} onClick={() => { setMenuOpen(false); leave(); }}>
+                Stop playing with {friend?.name}
+              </button>
+            ) : (
+              <>
+                {modePicker('menu')}
+                <button type="button" className={shared.menuItem} onClick={() => { reset(mode, true); playSound('whoosh'); }}>New game</button>
+                <button type="button" className={shared.menuItem} onClick={openConnect}>Play with a friend</button>
+              </>
+            )}
             <button type="button" className={shared.menuItem} onClick={() => { setMenuOpen(false); setRulesOpen(true); }}>
               How to play
             </button>
@@ -465,20 +605,21 @@ export function BubblePalsScreen() {
             <li>Every {PEARL_EVERY} friends popped, a pearl comes. It pops every friend of the kind it lands on.</li>
             <li>Solo gets a little faster each level. It ends when the tank fills up where new pairs come in.</li>
             <li>
-              Versus: chains send pebbles into the {rival}'s tank (two links send 3, three send 6, four send 12).
+              Versus: chains send pebbles into {them}'s tank (two links send 3, three send 6, four send 12).
               Pebbles never match; they leave when friends pop next to them. Your chains cancel pebbles coming your way
               first. The first tank to fill up loses.
             </li>
+            <li>Play with a friend (in the menu): race a friend on their own phone, on the same Wi-Fi or one phone's hotspot.</li>
           </ul>
           <div className={shared.overlayButtons}>
-            <button type="button" className={shared.primary} onClick={() => setRulesOpen(false)} autoFocus>Got it</button>
+            <button type="button" className={shared.primary} onClick={() => { setRulesOpen(false); if (myPause) dispatchRace({ kind: 'resume' }); }} autoFocus>Got it</button>
           </div>
         </Overlay>
       )}
 
-      {!started && !rulesOpen && !menuOpen && (
+      {!rs && connecting === false && !started && !rulesOpen && !menuOpen && (
         <Overlay labelledBy="pals-start">
-          {versus ? <RacerFace eyes="open" size={90} wave className={shared.bob} /> : <GreeterFace eyes="open" size={90} wave className={shared.bob} />}
+          {versus ? racer('open', 90, true, shared.bob) : <GreeterFace eyes="open" size={90} wave className={shared.bob} />}
           <h2 id="pals-start" className={shared.overlayTitle}>{versus ? `Ready for a race, ${name}?` : `Ready to pop, ${name}?`}</h2>
           <p className={shared.overlaySub}>
             {versus
@@ -488,14 +629,15 @@ export function BubblePalsScreen() {
           {modePicker('start')}
           <div className={shared.overlayButtons}>
             <button type="button" className={shared.secondary} onClick={() => setRulesOpen(true)}>How to play</button>
-            <button type="button" className={shared.primary} onClick={() => setStarted(true)} autoFocus>Start</button>
+            <button type="button" className={shared.primary} onClick={() => { setStarted(true); playSound('whoosh'); }} autoFocus>Start</button>
           </div>
+          <button type="button" className={shared.textButton} onClick={openConnect}>Play with a friend</button>
         </Overlay>
       )}
 
-      {started && paused && !over && !menuOpen && !rulesOpen && (
+      {!rs && started && paused && !over && !menuOpen && !rulesOpen && connecting === false && (
         <Overlay labelledBy="pals-paused">
-          {versus ? <RacerFace eyes="sleepy" size={90} /> : <GreeterFace eyes="sleepy" size={90} />}
+          {versus ? racer('sleepy', 90) : <GreeterFace eyes="sleepy" size={90} />}
           <h2 id="pals-paused" className={shared.overlayTitle}>Paused</h2>
           <p className={shared.overlaySub}>{versus ? `The ${rival} is waiting for you.` : 'Your tank is waiting for you.'}</p>
           <div className={shared.overlayButtons}>
@@ -504,15 +646,15 @@ export function BubblePalsScreen() {
         </Overlay>
       )}
 
-      {showEnd && over && versus && (
+      {showEnd && over && versus && !rs && (
         <Overlay labelledBy="pals-end">
-          <RacerFace eyes={youLost ? 'open' : 'happy'} size={90} wave className={shared.bob} />
+          {racer(youLost ? 'open' : 'happy', 90, true, shared.bob)}
           <h2 id="pals-end" className={shared.overlayTitle}>{youLost ? `The ${rival} won this one` : `You won, ${name}!`}</h2>
           <p className={shared.overlaySub}>
             {youLost ? 'Your tank filled up first.' : `The ${rival}'s tank filled up first.`} You {saved.tally[0]} · {capitalize(rival)} {saved.tally[1]}
           </p>
           <div className={shared.overlayButtons}>
-            <button type="button" className={shared.primary} onClick={() => reset(mode, true)} autoFocus>Play again</button>
+            <button type="button" className={shared.primary} onClick={() => { reset(mode, true); playSound('whoosh'); }} autoFocus>Play again</button>
             <a className={shared.secondary} href="#/">Home</a>
           </div>
         </Overlay>
@@ -527,12 +669,120 @@ export function BubblePalsScreen() {
             Level {level(tank)} · {commas(tank.popped)} friends popped{newBest ? '' : ` · Best ${commas(saved.best)}`}
           </p>
           <div className={shared.overlayButtons}>
-            <button type="button" className={shared.primary} onClick={() => reset(mode, true)} autoFocus>Play again</button>
+            <button type="button" className={shared.primary} onClick={() => { reset(mode, true); playSound('whoosh'); }} autoFocus>Play again</button>
             <a className={shared.secondary} href="#/">Home</a>
           </div>
         </Overlay>
       )}
+
+      {/* --- with a friend --- */}
+
+      {rs && friend && friendCard === 'lobby' && (
+        <Overlay labelledBy="pals-lobby">
+          {racer('open', 90, true, shared.bob)}
+          <h2 id="pals-lobby" className={shared.overlayTitle}>Racing {friend.name}</h2>
+          <p className={shared.overlaySub}>Chains send pebbles into the other tank. First tank to fill up loses.</p>
+          <div className={shared.choice}>
+            <span id="pals-friend-pace" className={shared.choiceLabel}>Pace</span>
+            {rs.role === 'host' ? (
+              <Segmented<Pace>
+                labelledBy="pals-friend-pace"
+                value={rs.pace}
+                onChange={(p) => { dispatchRace({ kind: 'pace', pace: p }); update({ ...saved, pace: p }); }}
+                options={PACES.map((p) => ({ value: p, label: PACE_NAMES[p] }))}
+              />
+            ) : (
+              <span className={shared.friendNote}>{PACE_NAMES[rs.pace]}: {friend.name} picks the pace</span>
+            )}
+          </div>
+          <ReadyRow rs={rs} friend={friend.name} label="Ready" onReady={() => dispatchRace({ kind: 'ready', seed: randomSeed() })} />
+          <button type="button" className={shared.textButton} onClick={leave}>Stop playing with {friend.name}</button>
+        </Overlay>
+      )}
+
+      {rs && friend && friendCard === 'end' && (
+        <Overlay labelledBy="pals-end">
+          {racer(youLost ? 'happy' : 'sleepy', 90, youLost, youLost ? shared.bob : undefined)}
+          <h2 id="pals-end" className={shared.overlayTitle}>{youLost ? `${friend.name} won this one` : `You won, ${name}!`}</h2>
+          <p className={shared.overlaySub}>
+            {youLost ? 'Your tank filled up first.' : `${friend.name}’s tank filled up first.`} You {rs.tally[0]} · {friend.name} {rs.tally[1]}
+          </p>
+          <ReadyRow rs={rs} friend={friend.name} label="Play again" onReady={() => dispatchRace({ kind: 'ready', seed: randomSeed() })} />
+          <button type="button" className={shared.textButton} onClick={leave}>Stop playing with {friend.name}</button>
+        </Overlay>
+      )}
+
+      {rs && friend && friendCard === 'paused' && rs.paused && (
+        <Overlay labelledBy="pals-paused">
+          {racer('sleepy', 90)}
+          <h2 id="pals-paused" className={shared.overlayTitle}>
+            {myPause ? 'Paused' : rs.paused.away ? `${friend.name} left the app` : `${friend.name} paused the game`}
+          </h2>
+          <p className={shared.overlaySub}>
+            {myPause ? `${friend.name} is waiting for you.` : `The race carries on when ${friend.name} comes back.`}
+          </p>
+          {myPause && (
+            <div className={shared.overlayButtons}>
+              <button type="button" className={shared.primary} onClick={() => dispatchRace({ kind: 'resume' })} autoFocus>Resume</button>
+            </div>
+          )}
+        </Overlay>
+      )}
+
+      {rs && friend && friendCard === 'lost' && (
+        <Overlay labelledBy="pals-lost">
+          {racer('sleepy', 90)}
+          <h2 id="pals-lost" className={shared.overlayTitle}>The link to {friend.name} was lost</h2>
+          <p className={shared.overlaySub}>
+            Tap Connect again on both phones and scan the codes again. The race carries on where it stopped.
+          </p>
+          <div className={shared.overlayButtons}>
+            <button type="button" className={shared.secondary} onClick={leave}>Stop playing</button>
+            <button type="button" className={shared.primary} onClick={() => setConnecting('again')} autoFocus>Connect again</button>
+          </div>
+        </Overlay>
+      )}
+
+      {rs && friend && friendCard === 'left' && (
+        <Overlay labelledBy="pals-left">
+          {racer('sleepy', 90)}
+          <h2 id="pals-left" className={shared.overlayTitle}>{friend.name} stopped playing</h2>
+          <p className={shared.overlaySub}>You {rs.tally[0]} · {friend.name} {rs.tally[1]}</p>
+          <div className={shared.overlayButtons}>
+            <button type="button" className={shared.primary} onClick={leave} autoFocus>OK</button>
+          </div>
+        </Overlay>
+      )}
+
+      {connecting !== false && (
+        <Suspense fallback={null}>
+          <Connect
+            game="bubblepals"
+            title="Bubble Pals"
+            again={connecting === 'again' && rs && friend ? { role: rs.role, friend: friend.name } : undefined}
+            onConnected={connected}
+            onCancel={() => setConnecting(false)}
+          />
+        </Suspense>
+      )}
     </main>
+  );
+}
+
+/** Ready (or Play again) with a friend: the button, then who's still to tap it. */
+function ReadyRow({ rs, friend, label, onReady }: { rs: { ready: [boolean, boolean] }; friend: string; label: string; onReady: () => void }) {
+  const [me, them] = rs.ready;
+  return (
+    <>
+      <p className={shared.friendNote} role="status">
+        {me ? `Waiting for ${friend}…` : them ? `${friend} is ready.` : `Tap ${label} on both phones.`}
+      </p>
+      <div className={shared.overlayButtons}>
+        <button type="button" className={shared.primary} onClick={onReady} disabled={me} autoFocus>
+          {label}
+        </button>
+      </div>
+    </>
   );
 }
 

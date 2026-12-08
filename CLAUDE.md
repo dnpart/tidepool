@@ -45,7 +45,7 @@ This file records progress and decisions made during the build so a new session 
 | 36. Coral Stack screen | Built, then Versus swapped for Levels at the owner's request, then shapes and colors that unlock by level (Nov 7); waiting for the owner to check it |
 | 37. Tide Swap rules | Done (`games/tideswap/rules.ts`, `ai.ts`, `storage.ts`, tests) |
 | 38. Tide Swap screen | Built, then reworked at the owner's requests (flick down to drop, drag to swap, Next boxes, whole-column swaps, Solo pearl levels); waiting for the owner to check it |
-| 39. Fishy on two phones | Next after Go |
+| 39. Fishy on two phones | After phases 48–50 (the owner reordered on Dec 8) |
 | 40. Go rules | Done (`games/go/rules.ts`, `fastBoard.ts`, `storage.ts`, tests) |
 | 41. Go computer | Done (`games/go/ai.ts`, `computerWorker.ts`, `computer.ts`, tests) |
 | 42. Go screen | Built Dec 8 with the pond board (look C of `design/go-boards/boards.html`); waiting for the owner to check it on the phone |
@@ -53,6 +53,9 @@ This file records progress and decisions made during the build so a new session 
 | 45. Pug + Terrier art and deck in the Deck setting | Built Dec 4 (`src/art/Dog.tsx`, `<Garden kind="dog" suit>`, `npm run art:dog` → `dogArt.ts`; mockups `design/dog-deck/`); waiting for the owner to check it |
 | 46. The Pug + Terrier deck runs the games | Built Dec 4: every screen checked; GARDEN_CAST gained `sleeper` (Home's napping wheaten terrier), `second` (the white terrier: Dominoes, Pond Hop) and `king` (Pond Hop's third opponent, the King wheaten terrier); `restingEyes(deck)` keeps dogs' eyes open on Home, About, the icons, Speed and waiting opponents (wins, Aces and sleepers keep their closed eyes); waiting for the owner to check it |
 | 47. Driftwood card backs for every deck, and the dog deck's backs | Built Dec 4 after the owner approved the mockup (`design/driftwood-backs/backs.html`, now drawn from the app's own code): `src/cards/DriftwoodBacks.tsx` (`DRIFTWOOD_BACKS`: Driftwood shore `drift<Deck>`, Tide watch `driftCats`; Paddle, Princess cushion, First snow, Dog bed, Stick hunt) and `koiDogs` in `KoiBacks.tsx`; all 42 deck-and-palette backs differ now; waiting for the owner to check it on the phone |
+| 48. Bubble Pals on two phones, and the shared race pieces | Built Dec 8 (`together/race.ts`, `useRace.ts`, `session.ts`, `Connect.tsx`); tested with two Playwright pages; waiting for the owner and a friend to try it on two phones (and on a hotspot) |
+| 49. Tide Swap on two phones | Next |
+| 50. Pond Hop for up to four phones | After 49 |
 
 ## Where things stand (Dec 4)
 
@@ -85,7 +88,7 @@ Waiting on the owner:
 - Offered, no answer yet: a Tap to play switch for Dominoes too (same pick-up-then-place play as Solitaire had).
 - Testers' feedback on Fishy (phase 31).
 
-Next phases when the owner is ready: Go is built (40–42, waiting for the owner's check), then 39 (Fishy on two phones), then Go on two phones.
+Next phases when the owner is ready (the owner's order, Dec 8): 48 Bubble Pals on two phones is built (waiting for their check on two phones), then 49 Tide Swap on two phones, 50 Pond Hop for up to four phones, then 39 (Fishy on two phones), Go and Dominoes on two phones.
 
 Working with the owner: they work from the phone, so send screenshots (SendUserFile) and give steps to try it. Ask
 before widening a change beyond what was asked (Nov 17: the pull-to-refresh fix went app-wide without saying so, and
@@ -841,6 +844,21 @@ token stays, still tested).
   (a test checks it names every game).
 - Falling-block buttons (Dec 8, the owner asked, for Coral Stack and Bubble Pals both): 80px tall (were 64), 32px icons,
   labels at the body size. On tall phones the tanks are limited by width, so they don't shrink.
+- Racing on two phones (Dec 8, phase 48; PLAN.md "Racing on two phones"): no referee: each phone runs its own tank and
+  `together/race.ts` (`step(state, event)` → state, messages out, pebbles arrived) carries the rest: the host's pace
+  and seed (`go`), Ready on both (`ready`, per round), the 3-2-1 (`counting`, `COUNT_MS` 700 in `useRace`), pebbles as
+  running totals per round (`pebbles`), pauses (`pause` / `resume`, `away` when the app went to the background), who
+  filled up (the guest sends `lost`, the host decides and sends `result`), `bye`, and on a new session after a lost
+  link `relinked` re-sends what the friend may have missed (`go` again for the same round changes nothing). Tank
+  pictures go outside it as `{ t: 'snap', round, secs, snap }`, the host's `secs` setting the guest's speed.
+  `session.ts`: `openSession` swaps a hello (`PROTOCOL`, game id and title, name, deck) and refuses another game or
+  version; a link `disconnected` for 4s, `failed`, `closed` or a closed channel is lost. `Connect.tsx` (lazy) asks
+  for a name if there's none, then the QR swap; `again` keeps each phone's role. Bubble Pals: Play with a friend on
+  the Start card (it covers the menu) and in the menu; with a friend the screen is in Versus with the friend's racer
+  in their own deck (`DeckCreature` / `RacerFace` take `deck`), the opponent loop and AI off, pebbles sent with
+  `send`, the friend's tally kept only in the race. Tests: `race.test.ts` wires two machines together (with a cut);
+  the screens were tried with two Playwright pages (`--use-fake-ui-for-media-stream`, codes passed with the
+  `tidepool-code` event, `pc.close()` to drop the link).
 - Fishy with hands of five (five cards showing, the rest face down) was built and then undone at the owner's request
   (commit c68ecf1 has it, if it's ever wanted again). The rules are back to seeing your whole hand, with 18 cards set
   aside in two-player games.

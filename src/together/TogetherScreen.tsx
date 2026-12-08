@@ -5,6 +5,7 @@ import { BackButton } from '../screens/BackButton';
 import { useSettings } from '../settings/SettingsContext';
 import { displayName } from '../settings/settings';
 import { play } from '../sound/sfx';
+import { warmCamera } from './camera';
 import { kindOf } from './code';
 import { finishHost, host, join, type Channel, type Link } from './link';
 import { QrCode } from './QrCode';
@@ -26,19 +27,6 @@ type Message = { t: 'hello'; name: string } | { t: 'bloop' } | { t: 'ping'; at: 
 
 /** How long the first phone waits after scanning the answer before saying it couldn't connect. */
 const CONNECT_MS = 20000;
-
-/**
- * Asks for the camera once before making a code. Chrome only lists a phone's real local address (rather than a
- * private stand-in name the other phone may not be able to look up) once the page may use the camera.
- */
-async function warmCamera(): Promise<void> {
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
-    stream.getTracks().forEach((t) => t.stop());
-  } catch {
-    // Without the camera the code still works on most networks; scanning will ask again
-  }
-}
 
 export function TogetherScreen() {
   const { settings } = useSettings();

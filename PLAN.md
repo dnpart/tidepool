@@ -1120,7 +1120,7 @@ straight to each other with WebRTC. There is no server. They swap two QR codes t
 - Phase 29, connection test (done): a hidden page, `#/together` (like `#/gallery`), with Start and Join, the two QR
   codes, the camera scanner, and once connected a Bloop button that bloops on the other phone, plus a speed check. It
   works between two phones in Chrome. It does not work in Brave, whose default WebRTC policy hides local addresses.
-  The hotspot case has not been tried yet; try it before the first game ships. Keep the page as a diagnostic.
+  The hotspot case has not been tried yet; the owner tries it with Bubble Pals (phase 48). Keep the page as a diagnostic.
 
 ### Decisions (Oct 31, 2026)
 
@@ -1130,7 +1130,7 @@ These apply to every game played together.
   but the owner turned it down: Tidepool stays offline, "sends nothing anywhere" (as the About page says), and needs no
   server running around the clock. Everyone plays on the same Wi-Fi or the same phone's hotspot.
 - **Each game has its own "Play with a friend"** in its in-game menu. No shared lobby on Home.
-- **The host is the referee.** The phone that taps Start a game holds the real game state and checks every move with
+- **The host is the referee** (races are the exception; see "Racing on two phones"). The phone that taps Start a game holds the real game state and checks every move with
   the game's own `rules.ts`; the other phones send what they want to do and show what the host sends back. This is why
   the rules already take seats as numbers and never ask who is a computer.
 - **More than two players.** A WebRTC link joins exactly two phones, so a bigger game is a star: the host links to
@@ -1154,10 +1154,47 @@ These apply to every game played together.
 - **Testing:** two Playwright pages in one Chromium (fake camera flags, codes passed with the `tidepool-code` event),
   then the owner on two phones.
 
+### Racing on two phones (Dec 8, 2026)
+
+The owner asked for Bubble Pals and Tide Swap first, then Pond Hop for up to four. In a race the two tanks never touch
+except through pebbles, so these games don't use a referee:
+
+- **Each phone runs its own tank** with the game's own rules and its own timer. The phones only tell each other what
+  the other needs: pebbles sent, a picture of the tank for the small tank beside yours (sent on every change), and who
+  filled up. Nothing waits on the network, so a slow link never makes your own pieces stutter.
+- **The same seed on both phones**, as in Versus against the computer, so both get the same pieces. The host picks it.
+- **The host picks the pace** on the card before the race (the guest sees it and who picks it); **both tap Ready**,
+  then both phones count **3-2-1** together. Both speed up with the host's playing time (it travels with each picture).
+- **Pebbles go as running totals** ("12 sent so far this round"), so one lost with a dropped link or heard twice still
+  adds up right. Cancelling stays on each phone: your chains cancel what's waiting in your own tank first.
+- **The host decides who filled up first**, so both phones always agree, even when both fill up within a moment.
+- **Pausing** (the menu, How to play, or leaving the app) pauses both phones and says who paused, or that they left
+  the app; whoever paused resumes, with a fresh 3-2-1.
+- **A lost link** pauses both: "The link to Pip was lost", with Connect again (each phone keeps its part: the host
+  shows a code, the guest scans) or Stop playing. After scanning, either phone may resume, and anything sent while
+  the link was down is sent again. Stop playing (here, in the menu, or on the end card) tells the friend and goes back
+  to the computer.
+- **Rematch** when both tap Play again. The wins tally is just for this time together; it isn't saved, and the tally
+  against the computer is untouched.
+- **Play with a friend** sits on the Start card (the Start card covers the menu, so the menu alone would hide it) and
+  in the menu. The first time, someone without a name is asked "What should your friend see you as?". Both phones must
+  be in the same game; a phone in another game, or on another version of Tidepool, gets told so.
+- The friend's character is the racer from their own deck, with their name.
+- Code: `together/race.ts` (the race as a pure step function, tested by wiring two together), `useRace.ts` (messages,
+  the 3-2-1), `session.ts` (hello, lost link), `Connect.tsx` (the name and the QR swap inside a game, lazy-loaded).
+  Tide Swap uses the same pieces.
+
+**Pond Hop for up to four phones** follows the star above (the host is the referee; empty seats are computer players).
+Each phone turns the board so its own corner is at the bottom; marble colors stay with each person, so "blue" means
+the same marbles on every phone.
+
 ### Which games, and in what order
 
-- **First: Fishy** (see "Game 7: Fishy"), two people. Turn-based, one small message per turn, and every player gets
-  their own turn to call, so it is the most natural first test.
+Decided Dec 8: **Bubble Pals, then Tide Swap, then Pond Hop for up to four, then Fishy, Go and Dominoes.** Speed stays
+last.
+
+- **Fishy** (see "Game 7: Fishy"), two people. Turn-based, one small message per turn, and every player gets
+  their own turn to call. (It was first until the owner reordered on Dec 8.)
 - **Pond Hop:** up to four people, using the star above.
 - **Dominoes:** up to three people.
 - **Speed, later.** It is the most fun to play with someone but the hardest to network, because it is a real race: both
@@ -1254,10 +1291,16 @@ Then Go (see "Game 8: Go"; the owner asked on Dec 7 for it before Fishy together
 42. **Go screen** (built Dec 8 with look C, the pond board), after the owner picks a look from the mockup: against the computer and pass-the-phone, the danger
     hint, the end-of-game marking, Rules and the Home entry. Checkpoint: play both on the phone.
 
-Phase 39 (Fishy together) follows, and Go on two phones after it.
+Then racing on two phones (see "Racing on two phones"; the owner reordered on Dec 8):
 
-After that: the host linking to several guests (up to four people), Pond Hop together, Dominoes together, Speed together,
-and the APK, in an order chosen with the owner.
+48. **Bubble Pals together**, with the shared pieces (`race.ts`, `useRace`, `session.ts`, `Connect`): Play with a
+    friend, names, Ready and 3-2-1, pebbles, pausing, a lost link and connecting again, rematch. Built Dec 8.
+    Checkpoint: the owner and a friend race on two phones in Chrome, including a dropped connection, and on a hotspot.
+49. **Tide Swap together**, on the same pieces. Checkpoint: as for 48.
+50. **Pond Hop for up to four phones**: the host links to each guest in turn, the board turned to each phone's corner,
+    empty seats played by the computer. Checkpoint: three or four phones play a full game.
+
+Then phase 39 (Fishy together), Go on two phones, Dominoes together, Speed together, and the APK.
 
 ## Polish checklist and open decisions
 
