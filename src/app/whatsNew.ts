@@ -12,6 +12,8 @@ export const UPDATES: Update[] = [
   {
     date: '2026-12-08',
     items: [
+      'Home: tap Arrange beside Your games to put the games in your own order. Pond Hop now starts the list.',
+      'Coral Stack and Bubble Pals: bigger Left, Turn, Right and Drop buttons.',
       'New game: Go. Surround more of the pond than the computer (easy, medium or hard), or pass the phone to a friend.',
       'Coral Stack: a piece waits a moment after it touches down, so you can still slide it into place on the fast levels.',
     ],

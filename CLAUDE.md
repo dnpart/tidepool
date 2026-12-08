@@ -612,7 +612,7 @@ token stays, still tested).
   `rules.ts`: the claim plus the cards of that rank it holds or put down make more than four), it says "I had three 7s!"
   at the verdict instead of "Ha! Caught you", and the status line names it too. The owner felt every fib got guessed;
   a simulation showed with two opponents about 80% of fibs are caught, nearly all of them sure things (the next player
-  hoards the rank you're due, since it's due to them 13 plays later). Wait for testers before making the calls easier. Fishy is third on Home
+  hoards the rank you're due, since it's due to them 13 plays later). Wait for testers before making the calls easier. Fishy is fourth in Home's usual order
   (under Speed). No tip may make the box taller than it is now: 241px at 412px wide, 270px at 360px wide since the waving character stays beside every tip (Dec 4, the owner asked; `Waver` sits outside the slides, 84px).
 - Falling-block games: the owner saw three mockups (`design/block-games/mockups.html`, also published as an artifact) and
   chose to build all three. Pieces have no faces (the owner found them distracting). Bubble Pals rules: a `Tank` is one
@@ -829,6 +829,18 @@ token stays, still tested).
   Play again. Friend mode calls the sides Cream and Ink and shows the deck's `second` character for ink. New sound
   `stone` (a short click and knock); captures add `pop`, a whole tone higher per stone up to seven. Go is last on Home,
   icon `GoIcon`.
+- Game order on Home (Dec 8, the owner asked; arrows only, no favourite star, which would only repeat "move to top"):
+  `app/gameOrder.ts` (`DEFAULT_ORDER`: Pond Hop first, as Tidepool's own game, then Solitaire, Speed, Fishy, Tide Pairs,
+  Blackjack, Dominoes, Bubble Pals, Coral Stack, Tide Swap, Go). `GAMES` in the registry keeps its old order on purpose:
+  the art sheet lays out the game icons (file 07) in that order, so reordering it would shift the export's frames. Home's
+  Arrange button (beside the count) turns each row into its name and three 44px buttons (Move to top, up, down; the
+  tile shrinks to 48px so one-word names fit at 360px), with Reset to the usual order (only once changed) and Done;
+  focus stays on the pressed button, or moves to the other arrow at an end, and a hidden status line says "Go moved to
+  1 of 11". Saved as `tidepool.gameOrder` (ids); `arrange` drops ids that are gone and slots a game the saved order
+  lacks in after its usual neighbor, so a new game appears where it would by default. Add new games to `DEFAULT_ORDER`
+  (a test checks it names every game).
+- Falling-block buttons (Dec 8, the owner asked, for Coral Stack and Bubble Pals both): 80px tall (were 64), 32px icons,
+  labels at the body size. On tall phones the tanks are limited by width, so they don't shrink.
 - Fishy with hands of five (five cards showing, the rest face down) was built and then undone at the owner's request
   (commit c68ecf1 has it, if it's ever wanted again). The rules are back to seeing your whole hand, with 18 cards set
   aside in two-player games.

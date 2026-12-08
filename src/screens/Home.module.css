@@ -62,13 +62,14 @@
 
 .sectionRow {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
   gap: 12px;
   margin-bottom: var(--gap-list);
 }
 
 .sectionTitle {
+  flex: 1;
+  min-width: 0;
   font-size: var(--fs-heading);
 }
 
@@ -161,4 +162,118 @@
 
 .decor > svg:nth-child(2) {
   margin-top: -14px;
+}
+
+/* --- arranging the games --- */
+
+.arrange,
+.arrangeSecondary,
+.arrangeDone {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radius-button);
+  font-family: var(--font-display);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.arrange,
+.arrangeSecondary {
+  border: var(--border-w) solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.arrange {
+  flex: none;
+  font-size: var(--fs-small);
+}
+
+.arrange[aria-pressed='true'],
+.arrangeDone {
+  border: 0;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.arrangeHint {
+  margin: calc(var(--gap-list) * -0.5) 0 var(--gap-list);
+  color: var(--sub);
+  font-size: var(--fs-small);
+}
+
+.arrangeRow {
+  gap: 10px;
+  padding-right: 10px;
+}
+
+/* A smaller tile while arranging, so one-word names like Blackjack fit beside the three buttons on narrow phones */
+.arrangeRow .tile {
+  width: 48px;
+  height: 48px;
+}
+
+.arrangeRow .rowText {
+  overflow-wrap: anywhere;
+}
+
+.arrangeRow:active {
+  transform: none;
+}
+
+.steps {
+  flex: none;
+  display: flex;
+  gap: 6px;
+}
+
+.step {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  border: var(--border-w) solid var(--line);
+  background: var(--accent-soft);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.step:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.step:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.arrange:focus-visible,
+.arrangeSecondary:focus-visible,
+.arrangeDone:focus-visible,
+.step:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.arrangeButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: var(--gap-list);
+}
+
+.arrangeButtons > * {
+  flex: 1 1 auto;
+  font-size: var(--fs-list-title);
+  min-height: 52px;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

@@ -66,7 +66,7 @@ export function Controls({ onPress, disabled }: { onPress: (c: Control) => void;
           }}
           onContextMenu={(e) => e.preventDefault()}
         >
-          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
+          <svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
             {ICONS[c]}
           </svg>
           <span>{LABELS[c]}</span>
