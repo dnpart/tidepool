@@ -711,6 +711,13 @@ token stays, still tested).
   touchdown, and six slides kept it 1.8s. Bubble Pals and Tide Swap don't pass `lock` and are unchanged. Not changed,
   if it still feels off: the piece steps a row at a time with a 70ms glide (choppy at about 230ms a row), and waves
   pause play 520ms a link whatever the speed (`LINK_MS`).
+- Coral Stack past the old top speed (Dec 10, players said it stopped getting faster around level 30 and felt too
+  easy): 150ms a row was the floor, reached at level 17 in Continuous and 22 in Levels, and nothing changed after (the
+  sand stops growing at level 13; nothing changes at level 40, where players felt a jump). Now `continuousFallMs` (its
+  own; Bubble Pals keeps the shared `soloFallMs`) and `levelsFallMs` are as before up to 150ms, then 6% quicker a level
+  to `FASTEST_MS` (60ms) at level 32 / 37; and `lockMsFor(level)` keeps the 500ms lock delay to level 30, then
+  shortens it to 250ms at level 50. Bubble Pals (150ms from level 17) and Tide Swap (120ms from about 25) still top
+  out; the owner left them as they are unless players ask.
 - Tide Swap rules (decided in phase 37; the plan left these open): stacks are arrays per column, bottom first, and
   falling things have a slot `y` (0 the floor; a drop starts at `SPAWN_Y` = 8, just above the tank). Each beat (`fall`)
   everything falling moves down a slot, and whatever already rests on its stack lands: so a thing sits on top for one

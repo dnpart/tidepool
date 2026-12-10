@@ -393,8 +393,24 @@ export function resolve(tank: Tank): Tank {
 
 // --- speed ---
 
-/** Milliseconds per row in Continuous: 800 at level 1, a little quicker each level, never under 150. */
-export { soloFallMs } from '../falling/speed';
+/**
+ * Past the old top speed (Dec 10, players found it stopped getting faster): 150ms a row used to be the limit, reached
+ * at level 17 in Continuous and 22 in Levels, and nothing changed after it. Now each level from there is 6% quicker
+ * until FASTEST_MS, reached at level 32 in Continuous and 37 in Levels; the levels before are as they were.
+ */
+const OLD_TOP_MS = 150;
+const LATE_STEP = 0.94;
+export const FASTEST_MS = 60;
+const late = (levelsPast: number): number => Math.max(FASTEST_MS, Math.round(OLD_TOP_MS * LATE_STEP ** levelsPast));
 
-/** Milliseconds per row in Levels: Continuous's 800 to start, a little gentler a step (the sand grows too), never under 150. */
-export const levelsFallMs = (stage: number): number => Math.max(150, Math.round(800 * 0.92 ** (stage - 1)));
+/** Milliseconds per row in Continuous: 800 at level 1, 10% quicker a level to 150 at level 17, then `late`. */
+export const continuousFallMs = (lvl: number): number => (lvl < 17 ? Math.round(800 * 0.9 ** (lvl - 1)) : late(lvl - 17));
+
+/** Milliseconds per row in Levels: 800 at level 1, 8% quicker a level (gentler: the sand grows too) to 150 at 22, then `late`. */
+export const levelsFallMs = (stage: number): number => (stage < 22 ? Math.round(800 * 0.92 ** (stage - 1)) : late(stage - 22));
+
+/**
+ * How long a piece that touches down waits before it locks (see the lock delay in the screen): half a second, then from level
+ * 30 (after the speed tops out) shorter each level, to a quarter second at level 50 and after.
+ */
+export const lockMsFor = (lvl: number): number => Math.round(500 - 250 * Math.min(1, Math.max(0, (lvl - 30) / 20)));

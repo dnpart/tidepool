@@ -10,6 +10,10 @@ export interface Update {
 
 export const UPDATES: Update[] = [
   {
+    date: '2026-12-10',
+    items: ["Coral Stack: keeps getting faster past level 20, for players who've gone far."],
+  },
+  {
     date: '2026-12-08',
     items: [
       'Tide Swap: race a friend on their own phone too. Tap Play with a friend on the Start card or in the menu.',

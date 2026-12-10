@@ -23,7 +23,9 @@ import {
   sandRows,
   sandStack,
   sink,
-  soloFallMs,
+  continuousFallMs,
+  FASTEST_MS,
+  lockMsFor,
   SPAWN_COL,
   SPAWN_ROW,
   SHAPES,
@@ -448,17 +450,37 @@ describe('the end', () => {
 });
 
 describe('speed', () => {
-  it('Continuous starts at 800ms a row and quickens each level, never under 150ms', () => {
-    expect(soloFallMs(1)).toBe(800);
-    expect(soloFallMs(2)).toBe(720);
-    expect(soloFallMs(40)).toBe(150);
+  it('Continuous starts at 800ms a row, 10% quicker a level as before to 150ms at level 17', () => {
+    expect(continuousFallMs(1)).toBe(800);
+    expect(continuousFallMs(2)).toBe(720);
+    expect(continuousFallMs(16)).toBe(165);
+    expect(continuousFallMs(17)).toBe(150);
   });
 
-  it('Levels starts at the same 800ms as Continuous and quickens a little each level, never under 150ms', () => {
+  it('Levels starts at the same 800ms and quickens a little less each level, to 150ms at level 22', () => {
     expect(levelsFallMs(1)).toBe(800);
     expect(levelsFallMs(2)).toBe(736);
-    expect(levelsFallMs(10)).toBeGreaterThan(soloFallMs(10));
-    expect(levelsFallMs(60)).toBe(150);
+    expect(levelsFallMs(10)).toBeGreaterThan(continuousFallMs(10));
+    expect(levelsFallMs(21)).toBe(151);
+    expect(levelsFallMs(22)).toBe(150);
+  });
+
+  it('keeps getting quicker past 150ms, every level, until FASTEST_MS', () => {
+    for (const [speed, top, fastest] of [[continuousFallMs, 17, 32], [levelsFallMs, 22, 37]] as const) {
+      for (let l = 2; l < fastest; l++) expect(speed(l)).toBeLessThan(speed(l - 1));
+      expect(speed(top + 1)).toBe(141);
+      expect(speed(fastest - 1)).toBeGreaterThan(FASTEST_MS);
+      expect(speed(fastest)).toBe(FASTEST_MS);
+      expect(speed(100)).toBe(FASTEST_MS);
+    }
+  });
+
+  it('keeps the half-second lock delay to level 30, then shortens it to a quarter second at level 50', () => {
+    expect(lockMsFor(1)).toBe(500);
+    expect(lockMsFor(30)).toBe(500);
+    expect(lockMsFor(40)).toBe(375);
+    expect(lockMsFor(50)).toBe(250);
+    expect(lockMsFor(90)).toBe(250);
   });
 });
 

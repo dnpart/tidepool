@@ -35,7 +35,8 @@ import {
   ROWS_PER_LEVEL,
   sandLeft,
   sandRows,
-  soloFallMs,
+  continuousFallMs,
+  lockMsFor,
   turn,
   UNLOCKS,
   type Preview,
@@ -53,12 +54,12 @@ const SIDE_GAP = 10;
 /** The sand sinks once the wave has washed past. */
 const SINK_DELAY = 260;
 /**
- * Lock delay (Dec 8, players found later levels laggy): a piece that touches down waits at least this long before it
- * locks, however fast the level, and each slide or turn while it sits there starts the wait again, up to
- * MAX_LOCK_RESETS times a piece. Before, it locked on its next fall step: 800ms at level 1, but about 230ms by level 16,
- * and sliding onto a ledge just before a step locked it at once, so presses seemed to be ignored.
+ * Lock delay (Dec 8, players found later levels laggy): a piece that touches down waits at least `lockMsFor(level)`
+ * (500ms, shorter from level 30) before it locks, however fast the level, and each slide or turn while it sits there
+ * starts the wait again, up to MAX_LOCK_RESETS times a piece. Before, it locked on its next fall step: 800ms at level
+ * 1, but about 230ms by level 16, and sliding onto a ledge just before a step locked it at once, so presses seemed to
+ * be ignored.
  */
-const LOCK_MS = 500;
 const MAX_LOCK_RESETS = 15;
 
 const randomSeed = () => Math.floor(Math.random() * 2 ** 31);
@@ -105,7 +106,7 @@ export function CoralStackScreen() {
 
   const tankRef = useRef(tank);
   tankRef.current = tank;
-  /** Slides and turns that restarted this piece's lock delay (see LOCK_MS). */
+  /** Slides and turns that restarted this piece's lock delay (see lockMsFor). */
   const lockResets = useRef({ dealt: -1, count: 0 });
   const animKey = useRef(0);
   /** Levels: the best level before this run, to tell whether this one beat it. */
@@ -204,12 +205,12 @@ export function CoralStackScreen() {
     running,
     fallMs: () => {
       const t = tankRef.current;
-      return t.stage !== null ? levelsFallMs(t.stage) : soloFallMs(level(t));
+      return t.stage !== null ? levelsFallMs(t.stage) : continuousFallMs(level(t));
     },
     reduced,
     fall,
     resolve,
-    lock: { resting, lockMs: LOCK_MS },
+    lock: { resting, lockMs: lockMsFor(level(tank)) },
     // A slide or turn while the piece sits on something starts its lock delay again (and so does landing on a ledge)
     restartKey: resting(tank) ? `rest${tank.dealt}:${lockResets.current.count}` : `air${tank.dealt}`,
   });
