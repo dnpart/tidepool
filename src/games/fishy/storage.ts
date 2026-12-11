@@ -12,6 +12,12 @@ export interface SavedFishy {
 }
 
 const BY_ID = new Map<string, Card>(SUITS.flatMap((suit) => RANKS.map((rank) => [cardId({ suit, rank }), { suit, rank }])));
+/** The cards with these ids, or null if any isn't one. */
+export function cardsFrom(raw: unknown): Card[] | null {
+  if (!Array.isArray(raw)) return null;
+  const cards = raw.map((id) => BY_ID.get(id));
+  return cards.every(Boolean) ? (cards as Card[]) : null;
+}
 const ids = (cards: readonly Card[]) => cards.map(cardId);
 const isSeat = (n: unknown, seats: number) => Number.isInteger(n) && (n as number) >= 0 && (n as number) < seats;
 const count = (n: unknown) => (Number.isInteger(n) && (n as number) >= 0 ? (n as number) : 0);
@@ -34,12 +40,6 @@ export function serialize(saved: SavedFishy): string {
     o: saved.opponents,
     sh: saved.showTally,
   });
-}
-
-function cardsFrom(raw: unknown): Card[] | null {
-  if (!Array.isArray(raw)) return null;
-  const cards = raw.map((id) => BY_ID.get(id));
-  return cards.every(Boolean) ? (cards as Card[]) : null;
 }
 
 /** Restores a saved game, or null if there is none or it is damaged. The last event isn't kept. */

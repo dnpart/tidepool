@@ -12,6 +12,8 @@ import { useSettings } from '../../settings/SettingsContext';
 import { displayName } from '../../settings/settings';
 import { play as playSound } from '../../sound/sfx';
 import { useReducedMotion } from '../../theme/ThemeProvider';
+import { andList, Overlay, TableCards } from '../../together/TableCards';
+import { useTable } from '../../together/useTable';
 import { SeatCharacter, seatLabel, seatWho } from '../seats';
 import {
   actingSeat,
@@ -32,8 +34,10 @@ import {
   type LastEvent,
   type Opponents,
   viewFor,
+  EMPTY_TALLY,
 } from './rules';
 import { loadSaved, save } from './storage';
+import { readAsk, readView, sendView, type FishyAsk, type FishyView } from './table';
 import styles from './Fishy.module.css';
 
 /** How long an opponent thinks before playing, and before answering a claim. */
@@ -48,15 +52,14 @@ const HAND_CARD = 62;
 const PILE_CARD = 70;
 const REVEAL_CARD = 62;
 
-type Names = (typeof DECKS)[keyof typeof DECKS]['names'];
 type CallEvent = Extract<LastEvent, { kind: 'call' }>;
+/** Who sits in a seat, for the middle of a sentence: "you", "Pip" or "the octopus". */
+type Who = (seat: number) => string;
 
 const LET_GO_LINES = ['Okay…', 'I believe you', 'Hmm, fine', 'Go on then'];
 
 const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
-const who = (names: Names, seat: number) => capitalize(seatWho(names, seat));
 
-/** "The octopus was fibbing. It picks up 12 cards" for the status line while called cards are turned over. */
 /** "a 7", "an Ace", "two 7s", "all four Queens": how many of a rank a caller had. */
 function howMany(count: number, rank: Rank): string {
   if (count === 4) return `all four ${rankPlural(rank)}`;
@@ -65,13 +68,15 @@ function howMany(count: number, rank: Rank): string {
   return `${rank === 1 || rank === 8 ? 'an' : 'a'} ${one}`;
 }
 
-function verdictText(e: CallEvent, knew: number, names: Names): string {
+/** "The octopus was fibbing! You pick up 12 cards." for the status line while called cards are turned over. */
+function verdictText(e: CallEvent, knew: number, who: Who): string {
+  const Who = (seat: number) => capitalize(who(seat));
   const cards = `${e.size} ${e.size === 1 ? 'card' : 'cards'}`;
-  const picker = e.pickedUp === 0 ? 'You pick up' : `${who(names, e.pickedUp)} picks up`;
+  const picker = who(e.pickedUp) === 'you' ? 'You pick up' : `${Who(e.pickedUp)} picks up`;
   const lead = e.lie
-    ? e.player === 0 ? 'You were fibbing!' : `${who(names, e.player)} was fibbing!`
-    : e.player === 0 ? 'Your cards were true!' : 'It was true!';
-  const why = knew > 0 ? ` ${who(names, e.caller)} had ${howMany(knew, e.rank)}.` : '';
+    ? who(e.player) === 'you' ? 'You were fibbing!' : `${Who(e.player)} was fibbing!`
+    : who(e.player) === 'you' ? 'Your cards were true!' : 'It was true!';
+  const why = knew > 0 ? ` ${Who(e.caller)} had ${howMany(knew, e.rank)}.` : '';
   return `${lead}${why} ${picker} ${cards}.`;
 }
 
@@ -101,18 +106,109 @@ export function FishyScreen() {
   /** A call being shown: the cards turned over, then who was right. */
   const [reveal, setReveal] = useState<{ event: CallEvent; verdict: boolean; knew: number } | null>(null);
   const [showEnd, setShowEnd] = useState(() => game.phase === 'done');
+  /** Plays and answers made, so friends' phones can tell each one apart (two let-gos in a row look the same). */
+  const [stamp, setStamp] = useState(0);
+  /** A friend's phone asked to play or answer and is waiting for the host. */
+  const [asked, setAsked] = useState(false);
 
   const gameRef = useRef(game);
   gameRef.current = game;
   const bubbleId = useRef(0);
+  /** The last call's sure thing ("I had three 7s!"), sent to friends' phones with the game. */
+  const knewRef = useRef(0);
+  /** The host's count last heard on a friend's phone (null before the first). */
+  const heardStamp = useRef<number | null>(null);
+  const lastWinner = useRef(game.winner);
 
   const name = displayName(settings);
   const seats = game.hands.length;
-  const held = menuOpen || rulesOpen;
   const slow = (ms: number) => (reduced ? ms / 2 : ms);
 
-  // --- autosave ---
-  useEffect(() => save({ game, opponents, showTally }), [game, opponents, showTally]);
+  // --- playing with friends on other phones (useTable): the host referees and deals, each phone sees its own cards ---
+  const freshUi = () => {
+    setSelected([]);
+    setBubbles({});
+    setMoods({});
+    setReveal(null);
+    setShowEnd(false);
+    setAsked(false);
+    lastWinner.current = null;
+  };
+  const table = useTable<FishyView, FishyAsk>({
+    gameId: 'fishy',
+    me: { name: settings.name.trim() || name, deck: settings.deck },
+    seatsNow: game.hands.length,
+    viewFor: (seat) => sendView(gameRef.current, seat, knewRef.current),
+    deps: [game],
+    stamp,
+    readView,
+    readAsk,
+    menuOrRules: menuOpen || rulesOpen,
+    onView: ({ game: next, knew }, info, you) => {
+      const prevStamp = heardStamp.current;
+      heardStamp.current = info.stamp;
+      if (next.plays === 0 && next.last === null && gameRef.current.plays > 0) freshUi();
+      if (prevStamp !== null && info.stamp !== prevStamp && next.last) {
+        effectsOf(next.last, knew, (s) => whoAt(s, you, info.seats));
+      }
+      if (next.winner === null) {
+        lastWinner.current = null;
+        setShowEnd(false);
+      }
+      setAsked(false);
+      // A card played is gone from the hand, so it's no longer picked
+      setSelected((sel) => sel.filter((id) => next.hands[you].some((c) => cardId(c) === id)));
+      setGame(next);
+    },
+    onAsk: (seat, ask) => {
+      const g = gameRef.current;
+      if (ask.k === 'play') {
+        if (g.phase === 'play' && g.turn === seat) apply(play(g, ask.ids));
+      } else if (g.phase === 'call' && g.asking === seat) {
+        apply(ask.k === 'call' ? call(g) : letGo(g));
+      }
+    },
+    onSeats: (n) => {
+      setGame(newGame((n - 1) as Opponents, { tally: EMPTY_TALLY }));
+      freshUi();
+    },
+    onEnd: () => {
+      // Back to the game against the computer, as it was saved
+      const back = loadSaved();
+      setGame(back?.game ?? newGame(opponents));
+      heardStamp.current = null;
+      freshUi();
+      setShowEnd(back?.game.phase === 'done');
+      lastWinner.current = back?.game.winner ?? null;
+    },
+  });
+  const together = table.role !== null;
+  const guest = table.role === 'guest';
+  /** This phone's seat: 0 against the computer and for the host; a friend's phone sits where the host put it. */
+  const me = together ? table.mySeat : 0;
+  const people = table.info?.seats;
+  const held = menuOpen || rulesOpen || table.held;
+  /** Seats the computer plays (on the host, or alone). */
+  const isComputer = (seat: number) => (together ? people?.[seat] === null : seat !== 0);
+  function whoAt(seat: number, mine: number, at: typeof people): string {
+    if (seat === mine) return 'you';
+    return at?.[seat]?.name ?? seatWho(names, seat);
+  }
+  const who: Who = (seat) => whoAt(seat, me, people);
+  const Who = (seat: number) => capitalize(who(seat));
+  const label = (seat: number) => (seat === me ? 'You' : (people?.[seat]?.name ?? seatLabel(names, seat)));
+
+  // --- autosave (the game against the computer only; a game with friends lives on the host's phone) ---
+  useEffect(() => {
+    if (!together) save({ game, opponents, showTally });
+  }, [game, opponents, showTally, together]);
+
+  // A friend's ask the host didn't take up (it came as the game paused, say): the buttons wake again
+  useEffect(() => {
+    if (!asked) return;
+    const t = setTimeout(() => setAsked(false), 3000);
+    return () => clearTimeout(t);
+  }, [asked]);
 
   const say = (seat: number, text: string, loud = false) => {
     const id = ++bubbleId.current;
@@ -120,26 +216,31 @@ export function FishyScreen() {
     setTimeout(() => setBubbles((b) => (b[seat]?.id === id ? (({ [seat]: _, ...rest }) => rest)(b) : b)), slow(BUBBLE_MS));
   };
 
-  /** Moves the game on, with the speech bubbles and sounds for what just happened. */
-  const apply = (next: FishyState | null) => {
-    if (!next) return;
-    const before = gameRef.current;
-    const e = next.last;
-    setSelected([]);
-    setGame(next);
-    if (!e) return;
+  /** The speech bubbles and sounds for what just happened (here, or on the host's phone). */
+  function effectsOf(e: LastEvent, knew: number, whoNow: Who) {
     if (e.kind === 'play') {
       say(e.seat, `${claimText(e.count, e.rank)}!`);
       playSound('flip');
     } else if (e.kind === 'letGo') {
-      if (e.seat !== 0) say(e.seat, LET_GO_LINES[Math.floor(Math.random() * LET_GO_LINES.length)]);
+      if (whoNow(e.seat) !== 'you') say(e.seat, LET_GO_LINES[Math.floor(Math.random() * LET_GO_LINES.length)]);
     } else {
       say(e.caller, 'Fishy!', true);
       playSound('blub');
-      // A computer that held enough of the rank to know it was a fib says so at the verdict
-      const knew = e.caller !== 0 && before.phase === 'call' ? provenFib(viewFor(before, e.caller)) : 0;
       setReveal({ event: e, verdict: false, knew });
     }
+  }
+
+  /** Moves the game on (on the host's phone, or alone), with the speech bubbles and sounds for what just happened. */
+  const apply = (next: FishyState | null) => {
+    if (!next) return;
+    const before = gameRef.current;
+    const e = next.last;
+    // A computer that held enough of the rank to know it was a fib says so at the verdict
+    knewRef.current = e?.kind === 'call' && isComputer(e.caller) && before.phase === 'call' ? provenFib(viewFor(before, e.caller)) : 0;
+    setSelected([]);
+    setGame(next);
+    setStamp((n) => n + 1);
+    if (e) effectsOf(e, knewRef.current, who);
   };
 
   // --- a call: the cards turn over, then the verdict, then the pile goes to whoever picks it up ---
@@ -150,12 +251,12 @@ export function FishyScreen() {
       const t = setTimeout(() => {
         setReveal({ ...reveal, verdict: true });
         if (e.lie) {
-          if (e.player !== 0) say(e.player, 'Oops…');
-          if (e.caller !== 0) say(e.caller, reveal.knew > 0 ? `I had ${howMany(reveal.knew, e.rank)}!` : 'Ha! Caught you', true);
+          if (e.player !== me) say(e.player, 'Oops…');
+          if (e.caller !== me) say(e.caller, reveal.knew > 0 ? `I had ${howMany(reveal.knew, e.rank)}!` : 'Ha! Caught you', true);
           playSound('boop');
         } else {
-          if (e.player !== 0) say(e.player, 'All true!', true);
-          if (e.caller !== 0) say(e.caller, 'Oh no…');
+          if (e.player !== me) say(e.player, 'All true!', true);
+          if (e.caller !== me) say(e.caller, 'Oh no…');
         }
         setMoods({ [e.player]: e.lie ? 'sleepy' : 'happy', [e.caller]: e.lie ? 'happy' : 'sleepy' });
       }, slow(VERDICT_MS));
@@ -170,32 +271,41 @@ export function FishyScreen() {
     // say and slow only read refs and settings
   }, [reveal]);
 
-  // --- the opponents: think, then play or answer the claim ---
+  // --- the computers: think, then play or answer the claim (people play from their own phones) ---
   useEffect(() => {
-    if (held || reveal || game.phase === 'done') return;
+    if (guest || held || reveal || game.phase === 'done') return;
     const seat = actingSeat(game);
-    if (seat === null || seat === 0) return;
+    if (seat === null || !isComputer(seat)) return;
     const t = setTimeout(() => apply(computerMove(gameRef.current)), slow(game.phase === 'play' ? THINK_MS : ASK_MS));
     return () => clearTimeout(t);
     // apply only reads refs and the deck's names
-  }, [game, held, reveal, reduced]);
+  }, [game, held, reveal, reduced, guest, people]);
 
   // --- the end of a game: a sound, then the end card once the last play has settled ---
-  const lastWinner = useRef(game.winner);
   useEffect(() => {
     if (game.winner === null || game.winner === lastWinner.current || reveal) return;
     lastWinner.current = game.winner;
-    const won = game.winner === 0;
+    const won = game.winner === me;
     const t = setTimeout(() => {
       if (won) playSound('win');
       setShowEnd(true);
     }, slow(700));
     return () => clearTimeout(t);
-  }, [game.winner, reveal, reduced]);
+  }, [game.winner, reveal, reduced, me]);
 
   // --- your cards ---
-  const myTurn = game.phase === 'play' && game.turn === 0 && !held && !reveal;
-  const myCall = game.phase === 'call' && game.asking === 0 && !held && !reveal;
+  const myTurn = game.phase === 'play' && game.turn === me && !held && !reveal && !asked;
+  const myCall = game.phase === 'call' && game.asking === me && !held && !reveal && !asked;
+
+  /** Your play or answer: made here, or asked of the host from a friend's phone. */
+  const act = (ask: FishyAsk) => {
+    if (!guest) {
+      const g = gameRef.current;
+      return apply(ask.k === 'play' ? play(g, ask.ids) : ask.k === 'call' ? call(g) : letGo(g));
+    }
+    setAsked(true);
+    table.ask(ask);
+  };
 
   const toggle = (id: string) => {
     if (!myTurn) return;
@@ -212,13 +322,8 @@ export function FishyScreen() {
   // --- the menu ---
   const startGame = (count: Opponents, fresh: FishyState) => {
     setGame(fresh);
-    setOpponents(count);
-    setSelected([]);
-    setBubbles({});
-    setMoods({});
-    setReveal(null);
-    setShowEnd(false);
-    lastWinner.current = null;
+    if (!together) setOpponents(count);
+    freshUi();
   };
 
   const changeOpponents = (value: string) => {
@@ -241,25 +346,28 @@ export function FishyScreen() {
   // --- what the status line says ---
   const claim = game.phase === 'call' ? lastPlay(game) : null;
   let status: string;
-  if (reveal) status = reveal.verdict ? verdictText(reveal.event, reveal.knew, names) : `${who(names, reveal.event.caller)} called it!`;
+  if (reveal) status = reveal.verdict ? verdictText(reveal.event, reveal.knew, who) : `${Who(reveal.event.caller)} called it!`;
   else if (game.phase === 'done') status = 'Game over';
-  else if (claim && game.asking === 0) {
-    status = `${who(names, claim.seat)} says ${lower(claimText(claim.cards.length, claim.rank))}. Call it, or let it go?`;
+  else if (claim && game.asking === me) {
+    status = `${Who(claim.seat)} says ${lower(claimText(claim.cards.length, claim.rank))}. Call it, or let it go?`;
   } else if (claim) {
-    status = claim.seat === 0 ? 'Will anyone call it?' : `${who(names, game.asking!)} is deciding…`;
-  } else if (game.turn === 0) {
+    status = claim.seat === me ? 'Will anyone call it?' : `${Who(game.asking!)} is deciding…`;
+  } else if (game.turn === me) {
     status = selected.length
       ? `They'll go down as ${rankPlural(game.due)}, whatever they are`
       : `Your turn: ${rankPlural(game.due)} are due. Pick 1 to 4 cards`;
-  } else status = `${who(names, game.turn)} is thinking…`;
+  } else status = `${Who(game.turn)} is thinking…`;
 
   // While called cards are turned over, the pile is still shown until it goes to whoever picks it up
   const size = reveal ? reveal.event.size : pileSize(game);
   const shownClaim = reveal
     ? { count: reveal.event.cards.length, rank: reveal.event.rank }
     : claim && { count: claim.cards.length, rank: claim.rank };
-  const pending = game.phase !== 'done' && game.plays > 0 && opponents !== seats - 1;
-  const hand = game.hands[0];
+  const pending = !together && game.phase !== 'done' && game.plays > 0 && opponents !== seats - 1;
+  const hand = game.hands[me];
+  /** Everyone else, going round the table from your left, the order plays and calls go in. */
+  const others = Array.from({ length: seats - 1 }, (_, k) => (me + 1 + k) % seats);
+  const host = people?.[0]?.name ?? 'your friend';
   const eyesFor = (seat: number): Eyes | 'rest' => moods[seat] ?? (actingSeat(game) === seat && !reveal ? 'open' : 'rest');
 
   return (
@@ -270,7 +378,7 @@ export function FishyScreen() {
           <h1 className={styles.title}>Fishy</h1>
           {showTally && (
             <span className={styles.tally}>
-              {game.hands.map((_, seat) => `${seatLabel(names, seat)} ${game.tally[seat]}`).join(' · ')}
+              {game.hands.map((_, seat) => `${label(seat)} ${game.tally[seat]}`).join(' · ')}
             </span>
           )}
         </div>
@@ -294,22 +402,52 @@ export function FishyScreen() {
         <>
           <div className={styles.scrim} onClick={() => setMenuOpen(false)} />
           <div className={`panel ${styles.menu}`} role="dialog" aria-label="Game menu">
-            <span id="fishy-opponents" className={styles.menuLabel}>Opponents</span>
-            <Segmented
-              options={[{ value: '1', label: 'One' }, { value: '2', label: 'Two' }, { value: '3', label: 'Three' }]}
-              value={String(opponents)}
-              onChange={changeOpponents}
-              labelledBy="fishy-opponents"
-            />
-            {pending && <span className={styles.menuNote}>Starts with the next game</span>}
-            <button type="button" className={styles.primary} onClick={onNewGame}>
-              {confirmNew ? 'Tap again to end this game' : 'New game'}
-            </button>
+            {together ? (
+              <>
+                <p className={styles.menuNote}>
+                  Playing with {andList(others.filter((s) => people?.[s]).map((s) => label(s))) || 'friends'}. The game waits while this menu is open.
+                </p>
+                <button
+                  type="button"
+                  className={styles.secondary}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    table.leave();
+                  }}
+                >
+                  Stop playing together
+                </button>
+              </>
+            ) : (
+              <>
+                <span id="fishy-opponents" className={styles.menuLabel}>Opponents</span>
+                <Segmented
+                  options={[{ value: '1', label: 'One' }, { value: '2', label: 'Two' }, { value: '3', label: 'Three' }]}
+                  value={String(opponents)}
+                  onChange={changeOpponents}
+                  labelledBy="fishy-opponents"
+                />
+                {pending && <span className={styles.menuNote}>Starts with the next game</span>}
+                <button type="button" className={styles.primary} onClick={onNewGame}>
+                  {confirmNew ? 'Tap again to end this game' : 'New game'}
+                </button>
+                <button
+                  type="button"
+                  className={styles.secondary}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    table.openConnect();
+                  }}
+                >
+                  Play with friends
+                </button>
+              </>
+            )}
             <div className={styles.menuRow}>
               <span id="fishy-tally" className={styles.menuLabel}>Show tally</span>
               <Switch checked={showTally} onChange={setShowTally} labelledBy="fishy-tally" />
             </div>
-            {showTally && (
+            {showTally && !together && (
               <button type="button" className={styles.secondary} onClick={() => setGame((g) => resetTally(g))}>
                 Reset tally
               </button>
@@ -328,21 +466,23 @@ export function FishyScreen() {
         </>
       )}
 
-      <section className={styles.opponents} aria-label="Opponents">
-        {game.hands.slice(1).map((cards, i) => {
-          const seat = i + 1;
+      <section className={styles.opponents} aria-label={together ? 'Other players' : 'Opponents'}>
+        {others.map((seat) => {
+          const cards = game.hands[seat];
+          const person = people?.[seat];
           const bubble = bubbles[seat];
           return (
             <div key={seat} className={styles.opponent} data-turn={actingSeat(game) === seat || undefined}>
               <div className={styles.avatar}>
-                <SeatCharacter seat={seat} eyes={eyesFor(seat)} size={44} />
+                <SeatCharacter seat={seat} eyes={eyesFor(seat)} size={44} deck={person?.deck} />
               </div>
+              {person && <span className={styles.oppName} aria-hidden="true">{person.name}</span>}
               <span className={styles.oppCount}>
                 <span className={styles.miniFan} aria-hidden="true" style={{ ['--back' as string]: backColor }}>
                   <span /><span /><span />
                 </span>
                 {cards.length}
-                <span className={styles.hidden}> {cards.length === 1 ? 'card' : 'cards'}, {seatLabel(names, seat)}</span>
+                <span className={styles.hidden}> {cards.length === 1 ? 'card' : 'cards'}, {label(seat)}</span>
               </span>
               {bubble && (
                 <span key={bubble.id} className={styles.bubble} data-loud={bubble.loud || undefined} aria-hidden="true">
@@ -379,9 +519,9 @@ export function FishyScreen() {
             {game.aside.length > 0 && <span className={styles.aside}>{game.aside.length} set aside</span>}
           </div>
         </div>
-        {bubbles[0] && (
-          <span key={bubbles[0].id} className={`${styles.bubble} ${styles.myBubble}`} data-loud={bubbles[0].loud || undefined} aria-hidden="true">
-            {bubbles[0].text}
+        {bubbles[me] && (
+          <span key={bubbles[me].id} className={`${styles.bubble} ${styles.myBubble}`} data-loud={bubbles[me].loud || undefined} aria-hidden="true">
+            {bubbles[me].text}
           </span>
         )}
       </div>
@@ -420,8 +560,8 @@ export function FishyScreen() {
       <footer className={styles.bottomBar}>
         {myCall ? (
           <>
-            <button type="button" className={styles.primary} data-silent onClick={() => apply(call(game))}>Fishy!</button>
-            <button type="button" className={styles.secondary} onClick={() => apply(letGo(game))}>Let it go</button>
+            <button type="button" className={styles.primary} data-silent onClick={() => act({ k: 'call' })}>Fishy!</button>
+            <button type="button" className={styles.secondary} onClick={() => act({ k: 'letGo' })}>Let it go</button>
           </>
         ) : (
           <>
@@ -430,7 +570,7 @@ export function FishyScreen() {
               className={styles.primary}
               data-silent
               disabled={!myTurn || selected.length === 0}
-              onClick={() => apply(play(game, selected))}
+              onClick={() => act({ k: 'play', ids: selected })}
             >
               {myTurn && selected.length ? `Play ${lower(claimText(selected.length, game.due))}` : 'Play'}
             </button>
@@ -450,6 +590,7 @@ export function FishyScreen() {
             <li>A call turns the cards over. If they were a fib, the player picks up the whole pile. If they were true, the caller does.</li>
             <li>Get rid of your last card without being caught to win.</li>
             <li>With two players, 18 cards are set aside unseen, so nobody knows where every card is.</li>
+            <li>Play with friends (in the menu): up to four phones, each holding its own cards. Empty seats can be computer players.</li>
           </ul>
           <div className={styles.overlayButtons}>
             <button type="button" className={styles.primary} onClick={() => setRulesOpen(false)} autoFocus>Got it</button>
@@ -457,54 +598,69 @@ export function FishyScreen() {
         </Overlay>
       )}
 
-      {showEnd && game.winner !== null && (
+      {showEnd && game.winner !== null && table.card === null && (
         <Overlay labelledBy="fishy-end">
           <div className={styles.bob}>
-            <SeatCharacter seat={game.winner} eyes="happy" wave={game.winner === 0} size={90} />
+            <SeatCharacter seat={game.winner} eyes="happy" wave={game.winner === me} size={90} deck={people?.[game.winner]?.deck} />
           </div>
           <h2 id="fishy-end" className={styles.overlayTitle}>
-            {game.winner === 0 ? `You got rid of every card, ${name}!` : `${who(names, game.winner)} played its last card`}
+            {game.winner === me
+              ? `You got rid of every card, ${name}!`
+              : `${Who(game.winner)} played ${people?.[game.winner] ? 'their' : 'its'} last card`}
           </h2>
-          <p className={styles.overlaySub}>{endLine(game, names)}</p>
+          <p className={styles.overlaySub}>{endLine(game, who)}</p>
           {showTally && (
             <div className={styles.chips}>
               {game.hands.map((_, seat) => (
-                <span key={seat} className={styles.chip}>{seatLabel(names, seat)} {game.tally[seat]}</span>
+                <span key={seat} className={styles.chip}>{label(seat)} {game.tally[seat]}</span>
               ))}
             </div>
           )}
-          <div className={styles.overlayButtons}>
-            <button
-              type="button"
-              className={styles.primary}
-              onClick={() => startGame(opponents, nextGame(gameRef.current, opponents))}
-              autoFocus
-            >
-              Play again
-            </button>
-            <a className={styles.secondary} href="#/">Home</a>
-          </div>
+          {guest ? (
+            <>
+              <p className={styles.overlaySub} role="status">Waiting for {host} to start the next game…</p>
+              <button type="button" className={styles.textButton} onClick={table.leave}>Stop playing together</button>
+            </>
+          ) : together ? (
+            <>
+              <div className={styles.overlayButtons}>
+                <button
+                  type="button"
+                  className={styles.primary}
+                  onClick={() => startGame(opponents, nextGame(gameRef.current))}
+                  autoFocus
+                >
+                  Play again
+                </button>
+              </div>
+              <button type="button" className={styles.textButton} onClick={table.leave}>Stop playing together</button>
+            </>
+          ) : (
+            <div className={styles.overlayButtons}>
+              <button
+                type="button"
+                className={styles.primary}
+                onClick={() => startGame(opponents, nextGame(gameRef.current, opponents))}
+                autoFocus
+              >
+                Play again
+              </button>
+              <a className={styles.secondary} href="#/">Home</a>
+            </div>
+          )}
         </Overlay>
       )}
+
+      <TableCards table={table} gameId="fishy" title="Fishy" label={label} />
     </main>
   );
 }
 
 /** "You had 5 cards left, the octopus 3." Everyone but the winner. */
-function endLine(game: FishyState, names: Names): string {
+function endLine(game: FishyState, who: Who): string {
   const others = game.hands.map((h, seat) => ({ seat, left: h.length })).filter(({ seat }) => seat !== game.winner);
   const parts = others.map(({ seat, left }, i) =>
-    i === 0 ? `${who(names, seat)} had ${left} ${left === 1 ? 'card' : 'cards'} left` : `${seatWho(names, seat)} ${left}`,
+    i === 0 ? `${capitalize(who(seat))} had ${left} ${left === 1 ? 'card' : 'cards'} left` : `${who(seat)} ${left}`,
   );
   return `${parts.join(', ')}.`;
-}
-
-function Overlay({ children, labelledBy }: { children: React.ReactNode; labelledBy: string }) {
-  return (
-    <div className={styles.overlay}>
-      <div className={styles.overlayCard} role="dialog" aria-modal="true" aria-labelledby={labelledBy}>
-        {children}
-      </div>
-    </div>
-  );
 }

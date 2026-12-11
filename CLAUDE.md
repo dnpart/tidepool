@@ -45,7 +45,7 @@ This file records progress and decisions made during the build so a new session 
 | 36. Coral Stack screen | Built, then Versus swapped for Levels at the owner's request, then shapes and colors that unlock by level (Nov 7); waiting for the owner to check it |
 | 37. Tide Swap rules | Done (`games/tideswap/rules.ts`, `ai.ts`, `storage.ts`, tests) |
 | 38. Tide Swap screen | Built, then reworked at the owner's requests (flick down to drop, drag to swap, Next boxes, whole-column swaps, Solo pearl levels); waiting for the owner to check it |
-| 39. Fishy on two phones | After phases 48–51 (the owner reordered on Dec 8) |
+| 39. Fishy for up to four phones, joining by room code | Built Dec 11 on Pond Hop's table, now shared (`together/table.ts`, `useTable.ts`, `TableCards.tsx`; `games/fishy/table.ts`); tested with three Playwright pages against `wrangler dev`; waiting for the owner and friends to try it |
 | 40. Go rules | Done (`games/go/rules.ts`, `fastBoard.ts`, `storage.ts`, tests) |
 | 41. Go computer | Done (`games/go/ai.ts`, `computerWorker.ts`, `computer.ts`, tests) |
 | 42. Go screen | Built Dec 8 with the pond board (look C of `design/go-boards/boards.html`); waiting for the owner to check it on the phone |
@@ -56,7 +56,7 @@ This file records progress and decisions made during the build so a new session 
 | 48. Bubble Pals on two phones, and the shared race pieces | Built Dec 8 (`together/race.ts`, `useRace.ts`, `session.ts`, `Connect.tsx`); tested with two Playwright pages; waiting for the owner and a friend to try it on two phones (and on a hotspot) |
 | 49. Tide Swap on two phones | Built Dec 8 on the shared pieces (`games/falling/useFriendGame.ts`, `FriendCards.tsx`); tested with two Playwright pages; waiting for the owner and a friend to try it |
 | 50. Online play with room codes (PLAN.md "Playing online with room codes") | Built Dec 11: `worker/` (live at tidepool-rooms.drnightphlox.workers.dev, deployed by `rooms.yml`), `together/rooms.ts`, Connect's online steps; tested with two Playwright pages against `wrangler dev`; no relay yet (needs the owner's TURN key); waiting for the owner and a friend to try it on different networks |
-| 51. Pond Hop for up to four phones, joining by room code | Built Dec 11 (`games/pondhop/table.ts`, `useTable.ts`, `TableCards.tsx`); tested with three Playwright pages against `wrangler dev`; waiting for the owner and friends to try it |
+| 51. Pond Hop for up to four phones, joining by room code | Built Dec 11 (`games/pondhop/table.ts`; the table parts moved to `together/` with Fishy); tested with three Playwright pages against `wrangler dev`; waiting for the owner and friends to try it |
 
 ## Where things stand (Dec 4)
 
@@ -893,12 +893,14 @@ token stays, still tested).
   it every 1.5s for 90s ("Waiting for Night to tap Connect again…"). The share link `#/play/<game>/join/<code>` is read in
   `router.ts` (`current`), which hands the code to `rememberJoin` and puts the plain game address back;
   `useFriendGame({ gameId })` opens the sheet on it. About's privacy part says what the room service sees.
-- Pond Hop with friends (Dec 11, phase 51; PLAN.md "Pond Hop for up to four phones"): the host referees. `table.ts`
-  is the protocol: the host sends each phone `{ t: 'table', you, info, game }` after every change (`info`: `seats`, a
-  person or null for a computer by seat; `started`; `paused`; `lost`; `tumbling`; `stamp`, the move count, so friends'
-  phones play each move's sounds and status note once); `game` is the saved-game string (`encodeGame`, read back with
-  `deserialize`, which checks it). Friends' phones send `hi` (after Connect again: the seat they had, `rejoinSeat`),
-  `roll`, `move`, `pause` / `resume`, `bye`. `useTable.ts` runs both sides: the host keeps a Session per seat, the
+- Pond Hop with friends (Dec 11, phase 51; PLAN.md "Pond Hop for up to four phones"): the host referees.
+  `together/table.ts` is the protocol (made generic for Fishy the same day; it was in `games/pondhop/`): the host sends
+  each phone `{ t: 'table', you, info, view }` after every change (`info`: `seats`, a person or null for a computer by
+  seat; `started`; `paused`; `lost`; `stamp`, the move count, so friends' phones play each move's sounds and status
+  note once); `view` is the game's own (`readView` checks it). Pond Hop's (`games/pondhop/table.ts`) is
+  `{ game, tumbling }`, `game` the saved-game string (`encodeGame`, read back with `deserialize`). Friends' phones send
+  `hi` (after Connect again: the seat they had, `rejoinSeat`), `act` with the game's ask (Pond Hop: `roll`, `move`;
+  `readAsk`), `pause` / `resume`, `bye`. `together/useTable.ts` (`useTable<View, Ask>`) runs both sides: the host keeps a Session per seat, the
   lobby (people first in join order, then computers; a friend leaving the lobby moves the rest up), pausers (first one
   shown), lost seats and `playOn` / `toComputer`; `onSeats` gives the screen a fresh game in the lobby. The screen's
   computer effect runs for `seats[s] === null`, its one-or-no-move effect for every person (so a friend's single move
@@ -911,6 +913,18 @@ token stays, still tested).
   `onDone`. The game with friends isn't saved; leaving reloads the saved computer game. Test: three Playwright pages
   (`--use-fake-ui-for-media-stream`, pc.close() to drop a link) against `wrangler dev` and a build with
   `VITE_ROOM_SERVICE=http://localhost:8787`.
+- Fishy with friends (Dec 11, phase 39 for up to four phones; PLAN.md "Fishy for up to four phones"): on the shared
+  table (`useTable`, `TableCards` with `gameId` 'fishy', ids `fishy-lobby` etc.). `games/fishy/table.ts`: `sendView(game,
+  seat, knew)` sends a seat only its own hand (`h`), everyone's counts, the pile as `[seat, count, rank]`, the set-aside
+  count, the phase fields, the last event (a call's turned-over cards are public) and `knew` (a computer caller's sure
+  thing, from `knewRef` set in `apply`); `readView` rebuilds a `FishyState` with face-down stand-ins (`UNSEEN`) for
+  every card it can't see, checking that everything adds up to 52, so the screen draws it unchanged (never run the rules
+  on it). A test plays a computer game and checks no seat's view holds any other card id. Asks: `play` (ids), `call`,
+  `letGo`; the host checks it's that seat's turn or question. Friends' phones play the bubbles, sounds and reveal from
+  `effectsOf` when the stamp changes; verdict lines are said by everyone but you. The opponents strip goes round the
+  table from your left (`others`). Computers run on the host only; the game waits for a person however long.
+  Tested: three phones to the end card, Play again, pausing, a lost link and Play on, axe clean; not Connect again (the
+  same shared code as Pond Hop, where it was).
 - Fishy with hands of five (five cards showing, the rest face down) was built and then undone at the owner's request
   (commit c68ecf1 has it, if it's ever wanted again). The rules are back to seeing your whole hand, with 18 cards set
   aside in two-player games.

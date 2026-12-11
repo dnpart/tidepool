@@ -1201,6 +1201,15 @@ host can Connect again (the friend's phone finds the same room by itself) or **P
 their marbles). Stop playing together, from the menu or the end card, hands a friend's seat to a computer; the host
 stopping ends it for everyone. The tally is just for this time together. Nearby (QR codes) links one friend.
 
+**Fishy for up to four phones** (Dec 11, the owner asked: two phones was the plan before Pond Hop's table) works the
+same way, on the same table (`together/table.ts`, `useTable.ts`, `TableCards.tsx`): Play with friends in Fishy's menu,
+a room, Who's playing with computer players for the empty seats, pausing, lost links, Play on without them. The host
+deals and holds every hand, and sends each phone only what that seat may know: its own cards, how many everyone else
+holds, the plays on the pile as claimed (who, how many, the rank), how many are set aside, and the cards a call turned
+over (everyone saw those). A friend's phone sends "play these cards", "call" or "let it go", and the host checks each
+with the rules. The game waits for a person to answer a claim, however long they take. Everyone else is shown going
+round the table from your left, the order plays and calls go in.
+
 ### Playing online with room codes (Dec 8, 2026)
 
 The owner asked for online play, so friends who aren't on the same Wi-Fi can race too, without the owner managing
@@ -1335,7 +1344,9 @@ Then the falling-block games (see "Falling-block games"), against the computer:
 
 Then back to playing together:
 
-39. **Fishy together.** Play with a friend in Fishy's menu: two phones, the host referees, names, pausing and disconnecting as decided above, and Home's "Playing together is coming" tip updated. Checkpoint: the owner and a friend play a full game on two phones in Chrome, including a dropped connection.
+39. **Fishy together**, for up to four phones by room code (the owner, Dec 11: like Pond Hop, not just two). Built
+    Dec 11 on Pond Hop's table, now shared (`together/table.ts`, `useTable.ts`, `TableCards.tsx`; `games/fishy/table.ts`
+    is what each seat sees). Checkpoint: three or four phones play a full game, including a dropped connection.
 
 Then Go (see "Game 8: Go"; the owner asked on Dec 7 for it before Fishy together):
 
@@ -1361,7 +1372,7 @@ Then online play (see "Playing online with room codes"):
     each phone's corner, empty seats played by the computer. Checkpoint: three or four phones play a full game. Built
     Dec 11 (`games/pondhop/table.ts`, `useTable.ts`, `TableCards.tsx`; Connect takes several friends in one room).
 
-Then phase 39 (Fishy together), Go on two phones, Dominoes together, Speed together, and the APK.
+Then phase 39 (Fishy together, built Dec 11 after 51), Go on two phones, Dominoes together, Speed together, and the APK.
 
 ## Polish checklist and open decisions
 

@@ -10,9 +10,9 @@ import { displayName } from '../../settings/settings';
 import { play as playSound, type SoundName } from '../../sound/sfx';
 import { useReducedMotion } from '../../theme/ThemeProvider';
 import { SeatCharacter, seatLabel, seatWho } from '../seats';
-import { andList, Overlay, TableCards } from './TableCards';
-import { sameAsAsked } from './table';
-import { useTable } from './useTable';
+import { andList, Overlay, TableCards } from '../../together/TableCards';
+import { useTable } from '../../together/useTable';
+import { readAsk, readView, sameAsAsked, sendView, type HopAsk, type HopView } from './table';
 import { waterLifeFor } from './WaterLife';
 import { MARBLE_COLORS, MARBLE_NAMES, marbleAt, pondFor, type PondKind } from './board';
 import { Board, Die, Marble, type HopTrail, type Target } from './Board';
@@ -136,38 +136,42 @@ export function PondHopScreen() {
     setAsked(false);
     lastWinner.current = null;
   };
-  const table = useTable({
+  const table = useTable<HopView, HopAsk>({
+    gameId: 'pondhop',
     me: { name: settings.name.trim() || name, deck: settings.deck },
-    game,
-    tumbling: rolling,
+    seatsNow: game.marbles.length,
+    viewFor: () => sendView(game, rolling),
+    deps: [game, rolling],
     stamp,
+    readView,
+    readAsk,
     menuOrRules: menuOpen || rulesOpen,
-    onGame: (next, info, you) => {
+    onView: ({ game: next, tumbling }, info, you) => {
       const prevStamp = heardStamp.current;
       heardStamp.current = info.stamp;
       if (prevStamp !== null && info.stamp !== prevStamp && next.last) {
         effectsOf(next.last.seat, next.last.move);
         if (next.last.seat !== you && next.phase === 'play') setNote(noteFor(next.last, (s) => whoAt(s, you, info.seats)));
       }
-      if (info.tumbling && !rollingRef.current) playSound('flip');
+      if (tumbling && !rollingRef.current) playSound('flip');
       if (next.winner === null) {
         lastWinner.current = null;
         setShowEnd(false);
       }
-      if (!info.tumbling) setFace(next.rolled ?? next.last?.roll ?? 6);
-      if (info.tumbling || next.rolled !== null) setNote(null);
-      setRolling(info.tumbling);
+      if (!tumbling) setFace(next.rolled ?? next.last?.roll ?? 6);
+      if (tumbling || next.rolled !== null) setNote(null);
+      setRolling(tumbling);
       setAsked(false);
       setSelected(null);
       setGame(next);
     },
-    onRoll: (seat) => {
+    onAsk: (seat, want) => {
       const g = gameRef.current;
-      if (g.phase === 'play' && g.turn === seat && g.rolled === null && !rollingRef.current) tumble();
-    },
-    onMove: (seat, want) => {
-      const g = gameRef.current;
-      if (g.turn !== seat || rollingRef.current) return;
+      if (g.phase !== 'play' || g.turn !== seat || rollingRef.current) return;
+      if (want.k === 'roll') {
+        if (g.rolled === null) tumble();
+        return;
+      }
       const m = legalMoves(g).find((x) => sameAsAsked(x, want));
       if (m) apply(m);
     },
@@ -323,7 +327,7 @@ export function PondHopScreen() {
     if (!guest) return apply(m);
     setAsked(true);
     setSelected(null);
-    table.sendMove(m);
+    table.ask({ k: 'move', marble: m.marble, to: m.to, hop: m.hop });
   };
 
   // --- choosing a move: tap a glowing marble or the glowing hole it would reach ---
@@ -375,7 +379,7 @@ export function PondHopScreen() {
   const onRollTap = () => {
     if (!guest) return tumble();
     setAsked(true);
-    table.sendRoll();
+    table.ask({ k: 'roll' });
   };
 
   // --- what the status line says ---
@@ -638,7 +642,14 @@ export function PondHopScreen() {
         </Overlay>
       )}
 
-      <TableCards table={table} label={label} />
+      <TableCards
+        table={table}
+        gameId="pondhop"
+        title="Pond Hop"
+        label={label}
+        tint={(s) => MARBLE_COLORS[s][1]}
+        colorName={(s) => `${MARBLE_NAMES[s]} marbles`}
+      />
     </main>
   );
 }

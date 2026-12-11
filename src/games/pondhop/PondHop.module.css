@@ -601,33 +601,6 @@
 
 /* --- playing with friends on other phones --- */
 
-.choice {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 16px;
-  text-align: left;
-}
-
-.seats {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  margin: 14px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.seat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  width: 72px;
-}
-
-.seatName,
 .oppName {
   max-width: 100%;
   overflow: hidden;

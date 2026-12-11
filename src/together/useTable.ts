@@ -1,13 +1,12 @@
-// Pond Hop with friends on other phones (phase 51; the protocol is table.ts). The host's phone keeps one Session per
-// friend, hears their asks and passes them to the screen to check, and sends every phone the table after each change.
-// A friend's phone keeps one Session to the host and shows what it sends. Both pause the table from the menu or when
-// the app goes to the background, and handle lost links, connecting again, and leaving.
+// A turn-based game with friends on other phones (together/table.ts has the protocol). The host's phone keeps one
+// Session per friend, hears their asks and passes them to the game to check, and sends every phone the table and its
+// view of the game after each change. A friend's phone keeps one Session to the host and shows what it sends. Both
+// pause the table from the menu or when the app goes to the background, and handle lost links, connecting again, and
+// leaving. Used by Pond Hop and Fishy.
 import { useEffect, useRef, useState } from 'react';
-import { takeJoin } from '../../together/rooms';
-import type { Session } from '../../together/session';
-import type { PondHopState } from './rules';
+import { takeJoin } from './rooms';
+import type { Session } from './session';
 import {
-  encodeGame,
   parseGuest,
   parseHost,
   rejoinSeat,
@@ -24,26 +23,34 @@ export type TableCard = 'lobby' | 'paused' | 'lost' | 'left' | null;
 /** Why the table ended from the other side: the host stopped, the game went on without this phone, or every friend left. */
 export type LeftReason = 'host' | 'gone' | 'everyone';
 
-export interface TableOptions {
+export interface TableOptions<V, A> {
+  /** The game's registry id (a friend's room link names it). */
+  gameId: string;
   me: Person;
-  /** The host's game, die and move count, sent to every phone on each change. */
-  game: PondHopState;
-  tumbling: boolean;
+  /** The host: how many seats its game has now, and each seat's view of it as sent (`readView` reads it back). */
+  seatsNow: number;
+  viewFor: (seat: number) => unknown;
+  /** What the views depend on (the game, the die…): a change sends them again. */
+  deps: unknown[];
+  /** Moves made so far, so friends' phones can tell each one apart. */
   stamp: number;
+  /** A friend's phone: reads the host's view (null if it isn't one). */
+  readView: (raw: unknown, seats: number, you: number) => V | null;
+  /** The host: reads a friend's ask (null if it isn't one). */
+  readAsk: (raw: unknown) => A | null;
   /** This phone's menu or How to play is open, which pauses the table. */
   menuOrRules: boolean;
   /** A friend's phone: the host sent the table. */
-  onGame: (game: PondHopState, info: TableInfo, you: number) => void;
-  /** The host: a friend asks to roll or move (the screen checks it's their turn and a legal move). */
-  onRoll: (seat: number) => void;
-  onMove: (seat: number, asked: { marble: number; to: number; hop: boolean }) => void;
+  onView: (view: V, info: TableInfo, you: number) => void;
+  /** The host: a friend asks to do something (the game checks it's theirs to do and allowed). */
+  onAsk: (seat: number, ask: A) => void;
   /** The host's lobby: set a fresh game for this many seats, the tally from 0. */
   onSeats: (seats: number) => void;
   /** Playing together ended: back to the game against the computer. */
   onEnd: () => void;
 }
 
-export function useTable(o: TableOptions) {
+export function useTable<V, A>(o: TableOptions<V, A>) {
   const opts = useRef(o);
   opts.current = o;
   const [role, setRole] = useState<'host' | 'guest' | null>(null);
@@ -52,7 +59,7 @@ export function useTable(o: TableOptions) {
   const [mySeat, setMySeat] = useState(0);
   const mySeatRef = useRef(0);
   mySeatRef.current = mySeat;
-  const [joinCode, setJoinCode] = useState(() => takeJoin('pondhop'));
+  const [joinCode, setJoinCode] = useState(() => takeJoin(o.gameId));
   const [connecting, setConnecting] = useState<false | 'new' | 'again'>(() => (joinCode ? 'new' : false));
   const [left, setLeft] = useState<LeftReason | null>(null);
   const [hostLost, setHostLost] = useState(false);
@@ -82,7 +89,7 @@ export function useTable(o: TableOptions) {
   const lobby = (people: Person[], n = computersRef.current): TableInfo => {
     const fits = Math.min(n, TABLE_SEATS - people.length);
     const seats = seatsFor(people, Math.max(fits, people.length < 2 ? 1 : 0));
-    return { seats, started: false, paused: null, lost: [], tumbling: false, stamp: 0 };
+    return { seats, started: false, paused: null, lost: [], stamp: 0 };
   };
   const people = (i: TableInfo | null) => (i ? i.seats.filter((p): p is Person => p !== null) : []);
 
@@ -113,13 +120,11 @@ export function useTable(o: TableOptions) {
     if (next.seats.filter(Boolean).length < 2) setLeft('everyone');
   };
 
-  const heard = (seat: number, m: GuestMessage) => {
+  const heard = (seat: number, m: GuestMessage<A>) => {
     const i = infoRef.current;
     if (!i) return;
-    if (m.t === 'roll') {
-      if (!tableHeld(i)) opts.current.onRoll(seat);
-    } else if (m.t === 'move') {
-      if (!tableHeld(i)) opts.current.onMove(seat, m);
+    if (m.t === 'act') {
+      if (!tableHeld(i)) opts.current.onAsk(seat, m.a);
     } else if (m.t === 'pause') {
       pausers.current.set(seat, m.away);
       change((x) => ({ ...x, paused: firstPause() }));
@@ -135,7 +140,7 @@ export function useTable(o: TableOptions) {
     roomRef.current = s.room ?? roomRef.current;
     s.listen((raw) => {
       const at = seatOf(s);
-      const m = parseGuest(raw);
+      const m = parseGuest(raw, opts.current.readAsk);
       if (at !== undefined && m) heard(at, m);
     });
     s.onLost(() => {
@@ -153,7 +158,7 @@ export function useTable(o: TableOptions) {
     if (again) {
       // Back after a lost link: wait for the phone to say which seat it had
       s.listen((raw) => {
-        const m = parseGuest(raw);
+        const m = parseGuest(raw, opts.current.readAsk);
         if (m?.t !== 'hi') return;
         const seat = rejoinSeat(infoRef.current?.lost ?? [], m.seat);
         if (seat === null) {
@@ -184,7 +189,7 @@ export function useTable(o: TableOptions) {
     roomRef.current = s.room;
     setHostLost(false);
     s.listen((raw) => {
-      const m = parseHost(raw);
+      const m = parseHost(raw, opts.current.readView);
       if (!m || lines.current.get(0) !== s) return;
       if (m.t === 'bye') {
         s.close();
@@ -193,7 +198,7 @@ export function useTable(o: TableOptions) {
       }
       setMySeat(m.you);
       setBoth(m.info);
-      opts.current.onGame(m.game, m.info, m.you);
+      opts.current.onView(m.view, m.info, m.you);
     });
     s.onLost(() => lines.current.get(0) === s && setHostLost(true));
     if (again) s.send({ t: 'hi', seat: mySeatRef.current });
@@ -218,11 +223,11 @@ export function useTable(o: TableOptions) {
 
   // The host sends every friend the table on each change (once the game matches the seats)
   useEffect(() => {
-    if (role !== 'host' || !info || o.game.marbles.length !== info.seats.length) return;
-    const game = encodeGame(o.game);
-    const sent = { ...info, tumbling: o.tumbling, stamp: o.stamp };
-    lines.current.forEach((line, seat) => line.send({ t: 'table', you: seat, info: sent, game }));
-  }, [role, info, o.game, o.tumbling, o.stamp]);
+    if (role !== 'host' || !info || o.seatsNow !== info.seats.length) return;
+    const sent = { ...info, stamp: o.stamp };
+    lines.current.forEach((line, seat) => line.send({ t: 'table', you: seat, info: sent, view: opts.current.viewFor(seat) }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [role, info, o.seatsNow, o.stamp, ...o.deps]);
 
   // The host's lobby: a fresh game for the seats chosen
   const lobbySeats = role === 'host' && info && !info.started ? info.seats.length : 0;
@@ -277,7 +282,7 @@ export function useTable(o: TableOptions) {
     role,
     info,
     mySeat,
-    /** The game should wait (and this phone's die and marbles too). */
+    /** The game should wait (and this phone's own moves too). */
     held,
     card,
     left,
@@ -313,10 +318,10 @@ export function useTable(o: TableOptions) {
     },
     /** OK on the card saying the table ended. */
     dismiss: reset,
-    sendRoll: () => lines.current.get(0)?.send({ t: 'roll' }),
-    sendMove: (m: { marble: number; to: number; hop: boolean }) =>
-      lines.current.get(0)?.send({ t: 'move', marble: m.marble, to: m.to, hop: m.hop }),
+    /** A friend's phone: ask the host to do something. */
+    ask: (a: A) => lines.current.get(0)?.send({ t: 'act', a }),
   };
 }
 
-export type Table = ReturnType<typeof useTable>;
+/** The table as the shared cards use it (any game's). */
+export type Table = Omit<ReturnType<typeof useTable<unknown, unknown>>, 'ask'>;
