@@ -52,6 +52,12 @@
   margin-top: 6px;
 }
 
+.arrived {
+  margin: 0;
+  font-weight: 700;
+  text-align: center;
+}
+
 .note {
   margin: 0;
   padding: 9px 12px;

@@ -1191,6 +1191,16 @@ except through pebbles, so these games don't use a referee:
 Each phone turns the board so its own corner is at the bottom; marble colors stay with each person, so "blue" means
 the same marbles on every phone.
 
+How it works (built Dec 11): **Play with friends** in Pond Hop's menu. The host makes a room and sends its code; up to
+three friends join, each linked to the host through the room, and the host taps **Everyone's in** (a full room starts
+by itself). Then **Who's playing** shows everyone's character and name, and the host picks how many **computer
+players** fill the empty corners (none to two with one friend) and taps Start. The host rolls the die for everyone and
+checks every move; a friend's phone sends "roll" or "move" and shows what comes back. A menu or leaving the app pauses
+the table ("Pip paused the game"), and it carries on by itself when they're back. A lost link stops the table: the
+host can Connect again (the friend's phone finds the same room by itself) or **Play on without Pip** (a computer moves
+their marbles). Stop playing together, from the menu or the end card, hands a friend's seat to a computer; the host
+stopping ends it for everyone. The tally is just for this time together. Nearby (QR codes) links one friend.
+
 ### Playing online with room codes (Dec 8, 2026)
 
 The owner asked for online play, so friends who aren't on the same Wi-Fi can race too, without the owner managing
@@ -1348,7 +1358,8 @@ Then online play (see "Playing online with room codes"):
     owner and a friend race on different networks, one on mobile data; and try it in Brave. Built Dec 11 without the
     relay (the TURN key comes next, once its free allowance and billing are checked).
 51. **Pond Hop for up to four phones**, joining by room code: the host links to each guest in turn, the board turned to
-    each phone's corner, empty seats played by the computer. Checkpoint: three or four phones play a full game.
+    each phone's corner, empty seats played by the computer. Checkpoint: three or four phones play a full game. Built
+    Dec 11 (`games/pondhop/table.ts`, `useTable.ts`, `TableCards.tsx`; Connect takes several friends in one room).
 
 Then phase 39 (Fishy together), Go on two phones, Dominoes together, Speed together, and the APK.
 

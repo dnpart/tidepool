@@ -56,7 +56,7 @@ This file records progress and decisions made during the build so a new session 
 | 48. Bubble Pals on two phones, and the shared race pieces | Built Dec 8 (`together/race.ts`, `useRace.ts`, `session.ts`, `Connect.tsx`); tested with two Playwright pages; waiting for the owner and a friend to try it on two phones (and on a hotspot) |
 | 49. Tide Swap on two phones | Built Dec 8 on the shared pieces (`games/falling/useFriendGame.ts`, `FriendCards.tsx`); tested with two Playwright pages; waiting for the owner and a friend to try it |
 | 50. Online play with room codes (PLAN.md "Playing online with room codes") | Built Dec 11: `worker/` (live at tidepool-rooms.drnightphlox.workers.dev, deployed by `rooms.yml`), `together/rooms.ts`, Connect's online steps; tested with two Playwright pages against `wrangler dev`; no relay yet (needs the owner's TURN key); waiting for the owner and a friend to try it on different networks |
-| 51. Pond Hop for up to four phones, joining by room code | After 50 |
+| 51. Pond Hop for up to four phones, joining by room code | Built Dec 11 (`games/pondhop/table.ts`, `useTable.ts`, `TableCards.tsx`); tested with three Playwright pages against `wrangler dev`; waiting for the owner and friends to try it |
 
 ## Where things stand (Dec 4)
 
@@ -893,6 +893,24 @@ token stays, still tested).
   it every 1.5s for 90s ("Waiting for Night to tap Connect again…"). The share link `#/play/<game>/join/<code>` is read in
   `router.ts` (`current`), which hands the code to `rememberJoin` and puts the plain game address back;
   `useFriendGame({ gameId })` opens the sheet on it. About's privacy part says what the room service sees.
+- Pond Hop with friends (Dec 11, phase 51; PLAN.md "Pond Hop for up to four phones"): the host referees. `table.ts`
+  is the protocol: the host sends each phone `{ t: 'table', you, info, game }` after every change (`info`: `seats`, a
+  person or null for a computer by seat; `started`; `paused`; `lost`; `tumbling`; `stamp`, the move count, so friends'
+  phones play each move's sounds and status note once); `game` is the saved-game string (`encodeGame`, read back with
+  `deserialize`, which checks it). Friends' phones send `hi` (after Connect again: the seat they had, `rejoinSeat`),
+  `roll`, `move`, `pause` / `resume`, `bye`. `useTable.ts` runs both sides: the host keeps a Session per seat, the
+  lobby (people first in join order, then computers; a friend leaving the lobby moves the rest up), pausers (first one
+  shown), lost seats and `playOn` / `toComputer`; `onSeats` gives the screen a fresh game in the lobby. The screen's
+  computer effect runs for `seats[s] === null`, its one-or-no-move effect for every person (so a friend's single move
+  plays itself on the host), and a friend's phone runs neither, only showing what comes. Seats: host 0, friends 1–3,
+  so marble colors are the same on every phone; `Board`'s `seat` turns it (`boardTurn`) so each phone's corner is at the
+  bottom left, marbles turned back so their shine stays put. A friend's character is `SeatCharacter seat deck` in
+  their own deck, with their name shown. Connect's `table` prop (`seats`, `expect`, `onDone`): the host's room takes
+  several friends (`tableRoomEvent`: a link per room id, handed over as each opens; a friend closing their room line
+  after it opens is ignored), Everyone's in or a full room ends it; a friend's phone and nearby connect one and call
+  `onDone`. The game with friends isn't saved; leaving reloads the saved computer game. Test: three Playwright pages
+  (`--use-fake-ui-for-media-stream`, pc.close() to drop a link) against `wrangler dev` and a build with
+  `VITE_ROOM_SERVICE=http://localhost:8787`.
 - Fishy with hands of five (five cards showing, the rest face down) was built and then undone at the owner's request
   (commit c68ecf1 has it, if it's ever wanted again). The rules are back to seeing your whole hand, with 18 cards set
   aside in two-player games.

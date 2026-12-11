@@ -13,7 +13,7 @@ import { accept, answer, finishHost, host, join, offer, type Link } from './link
 import { QrCode } from './QrCode';
 import type { Role } from './race';
 import { Scanner } from './Scanner';
-import { iceServers, joinLink, joinRoom, makeRoom, normalizeCode, ROOM_MINUTES, type RoomLine, type RoomProblem } from './rooms';
+import { iceServers, joinLink, joinRoom, makeRoom, normalizeCode, ROOM_MINUTES, type RoomEvent, type RoomLine, type RoomProblem } from './rooms';
 import { openSession, PROTOCOL, type Session, type SessionProblem } from './session';
 import styles from './Together.module.css';
 
@@ -54,11 +54,17 @@ export interface ConnectProps {
   again?: { role: Role; friend: string; room?: string };
   /** A join link opened the game: join this room. */
   joinCode?: string;
+  /**
+   * A game for more than two phones (Pond Hop): the host's room takes up to `seats - 1` friends, each handed over with
+   * onConnected as it connects, until the host taps Everyone's in (or, connecting again, until `expect` are back); then
+   * onDone. A friend's phone, or nearby, connects one friend and calls onDone straight after onConnected.
+   */
+  table?: { seats: number; expect?: number; onDone: () => void };
   onConnected: (session: Session) => void;
   onCancel: () => void;
 }
 
-export function Connect({ game, title, again, joinCode, onConnected, onCancel }: ConnectProps) {
+export function Connect({ game, title, again, joinCode, table, onConnected, onCancel }: ConnectProps) {
   const { settings, update } = useSettings();
   const headingId = useId();
   const nameId = useId();
@@ -71,6 +77,10 @@ export function Connect({ game, title, again, joinCode, onConnected, onCancel }:
   const [draft, setDraft] = useState('');
   const [note, setNote] = useState<string | null>(null);
   const linkRef = useRef<Link | null>(null);
+  /** A table's room: the link being made to each friend, by their place in the room, and the names of those in. */
+  const pendingLinks = useRef(new Map<number, Link>());
+  const [arrived, setArrived] = useState<string[]>([]);
+  const arrivedRef = useRef(0);
   const hostCodeRef = useRef('');
   const handedOver = useRef(false);
   const alive = useRef(true);
@@ -84,7 +94,15 @@ export function Connect({ game, title, again, joinCode, onConnected, onCancel }:
   const drop = () => {
     if (!handedOver.current) linkRef.current?.pc.close();
     linkRef.current = null;
+    pendingLinks.current.forEach((l) => l.pc.close());
+    pendingLinks.current.clear();
     closeRoom();
+  };
+  /** A table's host is done taking friends: the room closes and the game takes over. */
+  const finishTable = () => {
+    handedOver.current = true;
+    drop();
+    table?.onDone();
   };
   useEffect(() => () => {
     alive.current = false;
@@ -133,11 +151,12 @@ export function Connect({ game, title, again, joinCode, onConnected, onCancel }:
     setNote(null);
     setStep({ name: 'opening' });
     const ice = iceServers();
-    const line = makeRoom(game, PROTOCOL, 2, want);
+    const line = makeRoom(game, PROTOCOL, table?.seats ?? 2, want);
     roomRef.current = line;
     let code = '';
     line.listen(async (e) => {
       if (roomRef.current !== line || !alive.current || handedOver.current) return;
+      if (table) return tableRoomEvent(line, e, code, (c) => (code = c));
       if (e.t === 'room') {
         code = e.code;
         setStep({ name: 'room', code });
@@ -162,6 +181,63 @@ export function Connect({ game, title, again, joinCode, onConnected, onCancel }:
       } else if (e.t === 'expired') fail('expired');
       else if (e.t === 'error' || (e.t === 'gone' && !linkRef.current)) fail('offline');
     });
+  };
+
+  /**
+   * A table's room on the host: every friend who joins gets their own link (an offer through the room, their answer
+   * back), handed to the game as soon as it opens. The room stays open for more until Everyone's in.
+   */
+  const tableRoomEvent = async (line: RoomLine, e: RoomEvent, code: string, setCode: (c: string) => void) => {
+    const links = pendingLinks.current;
+    if (e.t === 'room') {
+      setCode(e.code);
+      setStep({ name: 'room', code: e.code });
+    } else if (e.t === 'joined') {
+      links.get(e.id)?.pc.close();
+      const made = await offer(await iceServers());
+      if (roomRef.current !== line || handedOver.current) return made.link.pc.close();
+      links.set(e.id, made.link);
+      setNote(null);
+      line.send({ kind: 'offer', sdp: made.sdp } satisfies Signal, e.id);
+    } else if (e.t === 'from') {
+      const link = links.get(e.from);
+      if (!link || !isSignal(e.data, 'answer')) return;
+      await accept(link, e.data.sdp);
+      const timer = setTimeout(() => link.pc.close(), CONNECT_MS);
+      link.open
+        .then((channel) => {
+          // Open: the friend closing their line to the room now is just them leaving it, not giving up
+          if (links.get(e.from) === link) links.delete(e.from);
+          return openSession(link, channel, 'host', { game, title, ...me.current });
+        })
+        .then((result) => {
+          clearTimeout(timer);
+          if (!alive.current || handedOver.current || 'problem' in result) return link.pc.close();
+          play('foundation');
+          onConnected(Object.assign(result, { room: code }));
+          arrivedRef.current += 1;
+          setArrived((names) => [...names, result.friend.name]);
+          if (arrivedRef.current >= (table?.expect ?? (table?.seats ?? 2) - 1)) finishTable();
+        })
+        .catch(() => {
+          clearTimeout(timer);
+          if (links.get(e.from) === link) links.delete(e.from);
+          setNote('A friend’s phone couldn’t connect. They can join again with the same code.');
+        });
+    } else if (e.t === 'left') {
+      // A friend who's in closes their line to the room; one still connecting gave up
+      const link = links.get(e.id);
+      if (link) {
+        link.pc.close();
+        links.delete(e.id);
+      }
+    } else if (e.t === 'expired') {
+      if (arrivedRef.current > 0) finishTable();
+      else fail('expired');
+    } else if (e.t === 'error' || e.t === 'gone') {
+      if (arrivedRef.current > 0) finishTable();
+      else fail('offline');
+    }
   };
 
   /** Online, the second phone: joins the room and answers the host's offer. */
@@ -248,6 +324,7 @@ export function Connect({ game, title, again, joinCode, onConnected, onCancel }:
         closeRoom();
         play('foundation');
         onConnected(room ? Object.assign(result, { room }) : result);
+        table?.onDone();
       })
       .catch(() => {
         clearTimeout(timer);
@@ -323,7 +400,7 @@ export function Connect({ game, title, again, joinCode, onConnected, onCancel }:
     online: ['The phones couldn’t connect', 'Some networks, often mobile data, keep phones from reaching each other. Try again, or try with both phones on Wi-Fi. If you’re together, scan codes instead.'],
     offline: ['Tidepool couldn’t reach the room service', 'Check that this phone is online. With no internet, play nearby instead: both phones on the same Wi-Fi or one phone’s hotspot.'],
     noRoom: ['There’s no room with that code', `Check the code with your friend. A room closes after ${ROOM_MINUTES} minutes, or when the phone that made it leaves.`],
-    full: ['That room already has two players', 'Ask your friend for their room’s code, or make a new room.'],
+    full: ['That room is full', 'Ask your friend for their room’s code, or make a new room.'],
     expired: ['The room closed', `A room waits ${ROOM_MINUTES} minutes for a friend. Make a new one when you’re both ready.`],
     hostLeft: [friend ? `${friend} closed the room` : 'Your friend closed the room', 'Ask them to make a new room, then join it with its code.'],
   };
@@ -359,9 +436,11 @@ export function Connect({ game, title, again, joinCode, onConnected, onCancel }:
 
         {step.name === 'start' && !again && !(linkCode && !begun.current) && (
           <>
-            <h2 id={headingId} className={styles.heading}>Play {title} with a friend</h2>
+            <h2 id={headingId} className={styles.heading}>Play {title} with {table ? 'friends' : 'a friend'}</h2>
             <p className={styles.sub}>
-              Your friend can be anywhere with internet. One of you makes a room, and the other joins it with the room&rsquo;s code.
+              {table
+                ? `Your friends can be anywhere with internet. One of you makes a room, and up to ${table.seats - 1} others join it with the room’s code.`
+                : 'Your friend can be anywhere with internet. One of you makes a room, and the other joins it with the room’s code.'}
             </p>
             {note && <p className={styles.note} role="status">{note}</p>}
             <div className={styles.buttons}>
@@ -377,9 +456,10 @@ export function Connect({ game, title, again, joinCode, onConnected, onCancel }:
             <h2 id={headingId} className={styles.heading}>Play nearby, with no internet</h2>
             <ol className={styles.steps}>
               <li>Put both phones on the same Wi-Fi, or turn on one phone&rsquo;s hotspot and join it with the other. No internet needed.</li>
-              <li>Open {title} on both phones and choose Play with a friend, then Scan codes instead.</li>
+              <li>Open {title} on both phones and choose Play with {table ? 'friends' : 'a friend'}, then Scan codes instead.</li>
               <li>On one phone, tap <b>Start</b>. On the other, tap <b>Join</b>. Each phone then scans the other&rsquo;s code.</li>
             </ol>
+            {table && <p className={styles.sub}>Scanning codes links two phones. For more players, play online.</p>}
             {note && <p className={styles.note} role="status">{note}</p>}
             <div className={styles.buttons}>
               <button type="button" className={styles.primary} onClick={onHost} autoFocus>Start</button>
@@ -398,15 +478,36 @@ export function Connect({ game, title, again, joinCode, onConnected, onCancel }:
             <p className={styles.sub}>
               {friend
                 ? `On ${friend}’s phone, tap Connect again. It finds this room by itself.`
-                : `Tell your friend this code. On their phone: open ${title}, tap Play with a friend, then Join a room.`}
+                : table
+                  ? `Tell your friends this code. On their phones: open ${title}, tap Play with friends, then Join a room.`
+                  : `Tell your friend this code. On their phone: open ${title}, tap Play with a friend, then Join a room.`}
             </p>
+            {table && arrived.length > 0 && (
+              <p className={styles.arrived} role="status">
+                {arrived.length === 1 ? `${arrived[0]} is in.` : `${arrived.slice(0, -1).join(', ')} and ${arrived[arrived.length - 1]} are in.`}
+              </p>
+            )}
             {note && <p className={styles.note} role="status">{note}</p>}
             {!friend && (
               <div className={styles.buttons}>
-                <button type="button" className={styles.primary} onClick={() => share(step.code)} autoFocus>Send the code</button>
+                <button
+                  type="button"
+                  className={table && arrived.length > 0 ? styles.secondary : styles.primary}
+                  onClick={() => share(step.code)}
+                  autoFocus
+                >
+                  Send the code
+                </button>
+                {table && arrived.length > 0 && (
+                  <button type="button" className={styles.primary} onClick={finishTable}>Everyone&rsquo;s in</button>
+                )}
               </div>
             )}
-            <p className={styles.waiting} role="status">Waiting for your friend… The room stays open for {ROOM_MINUTES} minutes.</p>
+            {!(table && arrived.length >= table.seats - 1) && (
+              <p className={styles.waiting} role="status">
+                {table && !friend ? 'Waiting for friends…' : 'Waiting for your friend…'} The room stays open for {ROOM_MINUTES} minutes.
+              </p>
+            )}
           </>
         )}
 
@@ -507,7 +608,7 @@ export function Connect({ game, title, again, joinCode, onConnected, onCancel }:
           </>
         )}
 
-        {step.name !== 'name' && (
+        {step.name !== 'name' && !(table && arrived.length > 0) && (
           <button type="button" className={styles.link} onClick={onCancel}>
             {step.name === 'start' || step.name === 'nearby' || step.name === 'failed' ? 'Not now' : 'Cancel'}
           </button>

@@ -196,7 +196,7 @@ const press = (onSelect: () => void) => (e: KeyboardEvent) => {
 };
 
 export function Board({
-  marbles, size, targets, label, pond = 'water', mode = 'light', hop, swim = false, life = null,
+  marbles, size, targets, label, pond = 'water', mode = 'light', hop, swim = false, life = null, seat: mine = 0,
 }: {
   marbles: number[][]; size: number; targets: Target[]; label: string;
   /** The palette's pond: water, Winter's ice, Forest's leaves, Honeycomb's honey or Koi Garden's koi. */
@@ -208,8 +208,11 @@ export function Board({
   swim?: boolean;
   /** What lives under the water: Lagoon's mantas or Coral Reef's tentacles. */
   life?: WaterLifeKind | null;
+  /** This phone's seat: the board turns so its corner is at the bottom left, where seat 0's is. */
+  seat?: number;
 }) {
   const id = useId().replace(/:/g, '');
+  const turn = boardTurn(mine);
   const seats = marbles.length;
   // Corners nobody sits in are drawn faintly
   const empty: number[] = STARTS.slice(seats);
@@ -217,6 +220,7 @@ export function Board({
     <svg width={size} height={size} viewBox={`0 0 ${BOARD} ${BOARD}`} className={styles.board}>
       <title>{label}</title>
       <rect x={1} y={1} width={BOARD - 2} height={BOARD - 2} rx={36} className={styles.panel} strokeWidth={1.5} />
+      <g transform={turn ? `rotate(${turn} ${C} ${C})` : undefined}>
       <PondScene kind={pond} mode={mode} id={id} swim={swim} life={life}>
         {hop && <HopMark key={hop.id} hop={hop} kind={pond} mode={mode} id={id} />}
       </PondScene>
@@ -258,14 +262,14 @@ export function Board({
           </g>
         );
       })}
-      <text x={42} y={318 - 34} textAnchor="middle" className={styles.you}>You</text>
       {/* the marbles, which slide to their new spots */}
       {marbles.map((own, seat) =>
         own.map((progress, i) => {
           const [x, y] = marbleAt(seat, i, progress);
           return (
             <g key={`${seat}-${i}`} className={styles.marble} style={{ transform: `translate(${x}px, ${y}px)` }}>
-              <Marble x={0} y={0} r={8} seat={seat} />
+              {/* turned back, so the marble's shine stays at its top left */}
+              <g transform={turn ? `rotate(${-turn})` : undefined}><Marble x={0} y={0} r={8} seat={seat} /></g>
             </g>
           );
         }),
@@ -298,9 +302,14 @@ export function Board({
           />
         </g>
       ))}
+      </g>
+      <text x={42} y={318 - 34} textAnchor="middle" className={styles.you}>You</text>
     </svg>
   );
 }
+
+/** How far the board turns (degrees, clockwise) to put a seat's corner at the bottom left. */
+export const boardTurn = (seat: number) => (((30 - STARTS[seat]) * 9) % 360 + 360) % 360;
 
 /** A die face (games.js `die`), in the color of the seat whose turn it is, with white pips. */
 export function Die({ value, size, seat = 0 }: { value: number; size: number; seat?: number }) {

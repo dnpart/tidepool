@@ -3,7 +3,7 @@
 // deck's King, the Blackjack dealer, so three opponents can fill the board. With Pug + Terrier seat 2 is the white
 // terrier and seat 3 the King wheaten terrier (GARDEN_CAST `second` and `king`), so no dog sits at the table twice.
 import type { Eyes } from '../art/Creature';
-import { capitalize, restingEyes, type DeckStyle } from '../decks/decks';
+import { capitalize, restingEyes, type DeckId, type DeckStyle } from '../decks/decks';
 import { DeckCreature } from '../decks/DeckCreature';
 import { useDeck } from '../decks/useDeck';
 import { useTheme } from '../theme/ThemeProvider';
@@ -22,9 +22,14 @@ export const seatLabel = (names: DeckStyle['names'], seat: number): string =>
  * The deck's character for a seat: 1 is Speed's opponent, 2 the other team's, 3 the King who deals Blackjack, and 0 the
  * waving greeter for your wins. `rest` is how a character looks waiting its turn (`restingEyes`).
  */
-export function SeatCharacter({ seat, eyes: asked, wave = false, size }: { seat: number; eyes: Eyes | 'rest'; wave?: boolean; size: number }) {
+export function SeatCharacter({ seat, eyes: asked, wave = false, size, deck: forDeck }: {
+  seat: number; eyes: Eyes | 'rest'; wave?: boolean; size: number;
+  /** A friend's character, drawn in their own deck. */
+  deck?: DeckId;
+}) {
   const { octo, manta } = useTheme();
-  const deck = useDeck();
+  const chosen = useDeck();
+  const deck = forDeck ?? chosen;
   const eyes = asked === 'rest' ? restingEyes(deck) : asked;
   if (seat === 3) {
     return (
@@ -33,6 +38,7 @@ export function SeatCharacter({ seat, eyes: asked, wave = false, size }: { seat:
         arctic={{ kind: 'owl', suit: 'spades', hat: 'king', eyes }}
         garden={{ team: 'king', hat: 'king', eyes }}
         size={size}
+        deck={forDeck}
       />
     );
   }
@@ -43,6 +49,7 @@ export function SeatCharacter({ seat, eyes: asked, wave = false, size }: { seat:
         arctic={{ kind: 'owl', suit: 'spades', eyes, wave }}
         garden={{ team: 'second', eyes, wave }}
         size={size}
+        deck={forDeck}
       />
     );
   }
@@ -52,6 +59,7 @@ export function SeatCharacter({ seat, eyes: asked, wave = false, size }: { seat:
       arctic={{ kind: 'fox', suit: 'diamonds', eyes, wave }}
       garden={{ team: seat === 1 ? 'racer' : 'greeter', eyes, wave }}
       size={size}
+      deck={forDeck}
     />
   );
 }

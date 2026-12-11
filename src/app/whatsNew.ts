@@ -11,7 +11,10 @@ export interface Update {
 export const UPDATES: Update[] = [
   {
     date: '2026-12-11',
-    items: ['Bubble Pals and Tide Swap: race a friend anywhere online. Tap Play with a friend, make a room, and send your friend its code.'],
+    items: [
+      'Pond Hop: play with up to three friends, each on their own phone. Tap Play with friends in the menu, make a room, and send its code. Empty corners can be computer players.',
+      'Bubble Pals and Tide Swap: race a friend anywhere online. Tap Play with a friend, make a room, and send your friend its code.',
+    ],
   },
   {
     date: '2026-12-10',
