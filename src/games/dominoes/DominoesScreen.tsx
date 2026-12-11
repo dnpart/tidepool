@@ -9,11 +9,14 @@ import { useSettings } from '../../settings/SettingsContext';
 import { displayName } from '../../settings/settings';
 import { play as playSound } from '../../sound/sfx';
 import { useReducedMotion } from '../../theme/ThemeProvider';
+import { andList, TableCards } from '../../together/TableCards';
+import { useTable } from '../../together/useTable';
 import { SeatCharacter, seatLabel, seatWho } from '../seats';
 import { Domino, DominoBack } from './Domino';
 import { layoutCross, layoutLine, type CrossLayout } from './layout';
 import {
   draw,
+  EMPTY_TALLY,
   endsTotal,
   FIVES_TARGET,
   isDouble,
@@ -39,6 +42,7 @@ import {
   type Tile,
 } from './rules';
 import { loadSaved, save } from './storage';
+import { readAsk, readView, sendView, type DominoesAsk, type DominoesView, type Happened } from './table';
 import styles from './Dominoes.module.css';
 
 /** Pause before an opponent plays, then how long its move stays in the status line. */
@@ -87,6 +91,10 @@ export function DominoesScreen() {
   const [shaking, setShaking] = useState<number | null>(null);
   const [showEnd, setShowEnd] = useState(() => game.phase === 'done');
   const [box, setBox] = useState({ width: 320, height: 300 });
+  /** Turns and draws made, so friends' phones can tell each one apart. */
+  const [stamp, setStamp] = useState(0);
+  /** A friend's phone asked to play, draw or pass and is waiting for the host. */
+  const [asked, setAsked] = useState(false);
 
   const gameRef = useRef(game);
   gameRef.current = game;
@@ -100,11 +108,81 @@ export function DominoesScreen() {
     for (const p of [...game.line, ...game.up, ...game.down]) seen.current.add(tileKey(p.left, p.right));
   }, [game.line, game.up, game.down]);
 
+  /** What the host's last change was, sent to friends' phones with the game. */
+  const happenedRef = useRef<Happened>(null);
+  /** The host's count last heard on a friend's phone (null before the first). */
+  const heardStamp = useRef<number | null>(null);
+  const lastResult = useRef(resultKey(game));
+
   const name = displayName(settings);
   const seats = game.hands.length;
-  const who = (seat: number) => seatWho(names, seat);
-  const label = (seat: number) => seatLabel(names, seat);
-  const held = menuOpen || rulesOpen;
+
+  // --- playing with friends on other phones (useTable): the host referees and deals, each phone sees its own tiles ---
+  const freshUi = () => {
+    seen.current.clear();
+    setSelected(null);
+    setNote(null);
+    setDrawing(false);
+    setShowEnd(false);
+    setAsked(false);
+    lastResult.current = null;
+  };
+  const table = useTable<DominoesView, DominoesAsk>({
+    gameId: 'dominoes',
+    maxSeats: 3,
+    me: { name: settings.name.trim() || name, deck: settings.deck },
+    seatsNow: game.hands.length,
+    viewFor: (seat) => sendView(gameRef.current, seat, happenedRef.current),
+    deps: [game],
+    stamp,
+    readView,
+    readAsk,
+    menuOrRules: menuOpen || rulesOpen,
+    onView: ({ game: next, happened }, info, you) => {
+      const prevStamp = heardStamp.current;
+      heardStamp.current = info.stamp;
+      const prev = gameRef.current;
+      // A new round dealt
+      if (next.line.length === 0 && next.last === null && (prev.line.length > 0 || prev.phase === 'done')) freshUi();
+      if (prevStamp !== null && info.stamp !== prevStamp) {
+        effectsOf(next, happened, you, (s) => whoAt(s, you, info.seats), (s) => info.seats[s] !== null);
+      }
+      if (!next.result) setShowEnd(false);
+      setAsked(false);
+      if (next.phase !== 'play' || next.turn !== you) setSelected(null);
+      setGame(next);
+    },
+    onAsk: (seat, ask) => perform(seat, ask),
+    onSeats: (n) => {
+      setGame(newRound((n - 1) as Opponents, EMPTY_TALLY, Math.random, mode));
+      freshUi();
+    },
+    onEnd: () => {
+      // Back to the game against the computer, as it was saved
+      const back = loadSaved();
+      const g = back?.game ?? newGame(opponents);
+      setGame(g);
+      heardStamp.current = null;
+      freshUi();
+      for (const p of [...g.line, ...g.up, ...g.down]) seen.current.add(tileKey(p.left, p.right));
+      lastResult.current = resultKey(g);
+      setShowEnd(g.phase === 'done');
+    },
+  });
+  const together = table.role !== null;
+  const guest = table.role === 'guest';
+  /** This phone's seat: 0 against the computer and for the host; a friend's phone sits where the host put it. */
+  const me = together ? table.mySeat : 0;
+  const people = table.info?.seats;
+  /** Seats the computer plays (on the host, or alone). */
+  const isComputer = (seat: number) => (together ? people?.[seat] === null : seat !== 0);
+  function whoAt(seat: number, mine: number, at: typeof people): string {
+    if (seat === mine) return 'you';
+    return at?.[seat]?.name ?? seatWho(names, seat);
+  }
+  const who = (seat: number) => whoAt(seat, me, people);
+  const label = (seat: number) => (seat === me ? 'You' : (people?.[seat]?.name ?? seatLabel(names, seat)));
+  const held = menuOpen || rulesOpen || table.held;
 
   useEffect(() => {
     const el = lineRef.current;
@@ -116,23 +194,71 @@ export function DominoesScreen() {
     return () => observer.disconnect();
   }, []);
 
-  // --- autosave ---
-  useEffect(() => save({ game, opponents, mode, showTally }), [game, opponents, mode, showTally]);
+  // --- autosave (the game against the computer only; a game with friends lives on the host's phone) ---
+  useEffect(() => {
+    if (!together) save({ game, opponents, mode, showTally });
+  }, [game, opponents, mode, showTally, together]);
+
+  // A friend's ask the host didn't take up (it came as the link dropped, say): the buttons wake again
+  useEffect(() => {
+    if (!asked) return;
+    const t = setTimeout(() => setAsked(false), 3000);
+    return () => clearTimeout(t);
+  }, [asked]);
 
   // --- All Fives: a chime and the points floating up whenever a play scores ---
-  const scoredRef = useRef(game.last);
   const popTimer = useRef<number | undefined>(undefined);
-  useEffect(() => {
-    if (game.last === scoredRef.current) return;
-    scoredRef.current = game.last;
-    if (!game.last?.scored) return;
-    const points = game.last.scored;
+  const popPoints = (points: number) => {
     setTimeout(() => playSound('foundation'), reduced ? 0 : 160);
     setPop({ id: Date.now(), points });
     clearTimeout(popTimer.current);
     popTimer.current = window.setTimeout(() => setPop(null), reduced ? 900 : 1300);
-  }, [game.last, reduced]);
+  };
   useEffect(() => () => clearTimeout(popTimer.current), []);
+
+  /**
+   * The sounds and status note for what just happened (here, or on the host's phone). A person's draws were heard one
+   * at a time as they went; a computer's come with its turn.
+   */
+  function effectsOf(next: DominoesState, happened: Happened, mine: number, whoNow: (seat: number) => string, person: (seat: number) => boolean) {
+    if (happened === 'draw') return playSound('flip');
+    const last = next.last;
+    if (happened !== 'turn' || !last) return;
+    const drew = person(last.seat) ? 0 : last.drew;
+    for (let i = 0; i < drew; i++) setTimeout(() => playSound('flip'), reduced ? 0 : i * 120);
+    if (last.played) setTimeout(() => playSound('land'), reduced ? 0 : drew * 120);
+    if (last.scored) popPoints(last.scored);
+    if (next.phase !== 'play') return;
+    if (last.seat === mine) setNote(last.scored ? `You scored ${last.scored}!` : null);
+    else setNote(noteFor(last, whoNow(last.seat)));
+  }
+
+  /** Moves the game on (on the host's phone, or alone), with the sounds and note for what just happened. */
+  const apply = (next: DominoesState | null, happened: Happened) => {
+    if (!next) return;
+    happenedRef.current = happened;
+    setGame(next);
+    setStamp((n) => n + 1);
+    effectsOf(next, happened, me, who, (s) => !isComputer(s));
+  };
+
+  /** A seat plays, draws or passes, if it's their turn and allowed (on the host's phone, or alone). */
+  const perform = (seat: number, ask: DominoesAsk) => {
+    const g = gameRef.current;
+    if (g.phase !== 'play' || g.turn !== seat) return;
+    if (ask.k === 'play') {
+      const index = g.hands[seat].findIndex((t) => tileId(t) === ask.tile);
+      if (index >= 0) apply(play(g, index, ask.end), 'turn');
+    } else if (ask.k === 'draw') apply(draw(g), 'draw');
+    else apply(pass(g), 'turn');
+  };
+
+  /** Your move: made here, or asked of the host from a friend's phone. */
+  const act = (ask: DominoesAsk) => {
+    if (!guest) return perform(me, ask);
+    setAsked(true);
+    table.ask(ask);
+  };
 
   // --- the opponents' turns: think, play, then leave their move in the status line for a moment ---
   useEffect(() => {
@@ -141,62 +267,52 @@ export function DominoesScreen() {
       const t = setTimeout(() => setNote(null), reduced ? NOTE_MS / 2 : game.turn === 0 ? NOTE_MS * 1.5 : NOTE_MS);
       return () => clearTimeout(t);
     }
-    if (game.turn === 0) return;
-    const t = setTimeout(() => {
-      const before = gameRef.current;
-      const next = takeTurn(before);
-      const last = next.last!;
-      for (let i = 0; i < last.drew; i++) setTimeout(() => playSound('flip'), reduced ? 0 : i * 120);
-      if (last.played) setTimeout(() => playSound('land'), reduced ? 0 : last.drew * 120);
-      setGame(next);
-      if (next.phase === 'play') setNote(noteFor(last, who(last.seat)));
-    }, reduced ? THINK_MS / 2 : THINK_MS);
+    if (guest || !isComputer(game.turn)) return;
+    const t = setTimeout(() => apply(takeTurn(gameRef.current), 'turn'), reduced ? THINK_MS / 2 : THINK_MS);
     return () => clearTimeout(t);
-    // `who` only changes with the deck
-  }, [game, note, held, reduced]);
+    // apply only reads refs, the deck's names and the seats
+  }, [game, note, held, reduced, guest, people]);
 
   // --- your draws: one tile at a time until one fits ---
   useEffect(() => {
     if (!drawing) return;
-    if (!mustDraw(game)) return setDrawing(false);
-    const t = setTimeout(() => {
-      const next = draw(gameRef.current);
-      if (next) {
-        playSound('flip');
-        setGame(next);
-      }
-    }, reduced ? 60 : DRAW_GAP_MS);
+    if (!mustDraw(game) || game.turn !== me) return setDrawing(false);
+    if (asked || table.held) return;
+    const t = setTimeout(() => act({ k: 'draw' }), reduced ? 60 : DRAW_GAP_MS);
     return () => clearTimeout(t);
-  }, [drawing, game, reduced]);
+    // act only reads refs and the table
+  }, [drawing, game, reduced, asked, table.held, me]);
 
   // --- the end of a round: a sound, then the end card once the last tile has landed ---
-  const lastResult = useRef(game.result);
+  // (A friend's phone reads a new result with every message, so rounds are told apart by what they say)
+  const roundKey = resultKey(game);
   useEffect(() => {
-    if (!game.result || game.result === lastResult.current) return;
-    lastResult.current = game.result;
+    if (roundKey === lastResult.current) return;
+    lastResult.current = roundKey;
+    if (!game.result) return;
     setNote(null);
     setSelected(null);
-    const youWon = game.result.winner === 0;
+    const won = game.result.winner === me;
+    const blocked = game.result.blocked;
     const t = setTimeout(() => {
-      if (youWon) playSound(game.result!.blocked ? 'foundation' : 'win');
+      if (won) playSound(blocked ? 'foundation' : 'win');
       setShowEnd(true);
     }, reduced ? 300 : 900);
     return () => clearTimeout(t);
-  }, [game.result, reduced]);
+  }, [roundKey, reduced, me]);
 
   // --- your moves ---
-  const myTurn = game.phase === 'play' && game.turn === 0 && !drawing;
-  const plays = myTurn ? legalPlays(game) : [];
+  /** Your turn, whether or not you can move yet (the plays are worked out for the status line too). */
+  const yourMove = game.phase === 'play' && game.turn === me && !drawing;
+  const myTurn = yourMove && !asked && !table.held;
+  const plays = yourMove ? legalPlays(game) : [];
   const fitting = new Set(plays.map((p) => p.index));
   const endsFor = (index: number): End[] => [...new Set(plays.filter((p) => p.index === index).map((p) => p.end))];
 
   const playTile = (index: number, end: End) => {
-    const next = play(gameRef.current, index, end);
-    if (!next) return;
-    playSound('land');
+    if (!plays.some((p) => p.index === index && (p.end === end || game.line.length === 0))) return;
     setSelected(null);
-    setNote(next.phase === 'play' && next.last?.scored ? `You scored ${next.last.scored}!` : null);
-    setGame(next);
+    act({ k: 'play', tile: tileId(game.hands[me][index]), end });
   };
 
   const refuse = (index: number) => {
@@ -281,10 +397,7 @@ export function DominoesScreen() {
   };
 
   const onDraw = () => {
-    if (mustPass(game)) {
-      setGame(pass(game)!);
-      return;
-    }
+    if (mustPass(game)) return act({ k: 'pass' });
     if (mustDraw(game)) setDrawing(true);
   };
 
@@ -293,13 +406,10 @@ export function DominoesScreen() {
   const startRound = (count: Opponents, how: Mode = mode, fresh = false) => {
     const prev = gameRef.current;
     setGame(fresh ? newRound(count, prev.tally, Math.random, how) : nextRound(prev, count, how));
-    seen.current.clear();
-    setSelected(null);
-    setNote(null);
-    setDrawing(false);
-    setShowEnd(false);
-    lastResult.current = null;
+    freshUi();
   };
+  /** Players besides you at the table now (with friends, the seats don't change between rounds). */
+  const tableCount = (together ? seats - 1 : opponents) as Opponents;
 
   const changeOpponents = (value: string) => {
     const count: Opponents = value === '1' ? 1 : 2;
@@ -311,7 +421,7 @@ export function DominoesScreen() {
   const changeMode = (value: string) => {
     const how: Mode = value === 'fives' ? 'fives' : 'draw';
     setMode(how);
-    if (game.line.length === 0 && game.phase === 'play') startRound(opponents, how);
+    if (game.line.length === 0 && game.phase === 'play') startRound(tableCount, how);
   };
 
   // In All Fives the menu starts a new game (from 0 points); in Draw, a new round
@@ -330,11 +440,11 @@ export function DominoesScreen() {
   let status: string;
   if (game.phase === 'done') status = 'Round over';
   else if (note) status = note;
-  else if (game.turn !== 0) status = `${capitalize(who(game.turn))} is thinking…`;
+  else if (game.turn !== me) status = `${capitalize(who(game.turn))} ${game.drawn > 0 ? 'is drawing' : 'is thinking'}…`;
   else if (drawing) status = 'Drawing…';
   else if (mustPass(game)) status = 'No tile fits and the boneyard is empty. Tap Pass';
   else if (mustDraw(game)) status = 'No tile fits. Tap Draw';
-  else if (!ends) status = `You start: drag your ${tileName(game.hands[0][plays[0].index])} onto the table`;
+  else if (!ends) status = `You start: drag your ${tileName(game.hands[me][plays[0].index])} onto the table`;
   else if (selected !== null) status = drag ? 'Let go on a glowing end' : scoreHint(game, selected, endsFor(selected)) ?? 'Now tap the glowing end to play it on, or drag it there';
   else if (game.drawn > 0) status = `You drew ${game.drawn}. Drag the glowing tile to an end`;
   else status = 'Your turn: drag a glowing tile to an end that matches';
@@ -347,8 +457,11 @@ export function DominoesScreen() {
   const choosable = selected !== null ? endsFor(selected) : [];
   /** All Fives: what playing the picked-up tile on an end would score. */
   const gain = (end: End) => (selected !== null && choosable.includes(end) && game.line.length > 0 ? scoreOf(game, selected, end) : 0);
-  const handSize = game.hands[0].length > 7 ? 30 : 36;
-  const pending = game.phase === 'play' && game.line.length > 0 && (opponents !== seats - 1 || mode !== game.mode);
+  const handSize = game.hands[me].length > 7 ? 30 : 36;
+  const pending = !guest && game.phase === 'play' && game.line.length > 0 && ((!together && opponents !== seats - 1) || mode !== game.mode);
+  /** Everyone else, going round the table from your left, the order turns go in. */
+  const others = Array.from({ length: seats - 1 }, (_, k) => (me + 1 + k) % seats);
+  const host = people?.[0]?.name ?? 'your friend';
   const fives = game.mode === 'fives';
 
   return (
@@ -384,29 +497,67 @@ export function DominoesScreen() {
         <>
           <div className={styles.scrim} onClick={() => setMenuOpen(false)} />
           <div className={`panel ${styles.menu}`} role="dialog" aria-label="Game menu">
-            <span id="dom-mode" className={styles.menuLabel}>Game</span>
-            <Segmented
-              options={[{ value: 'draw', label: 'Draw' }, { value: 'fives', label: 'All Fives' }]}
-              value={mode}
-              onChange={changeMode}
-              labelledBy="dom-mode"
-            />
-            <span id="dom-opponents" className={styles.menuLabel}>Opponents</span>
-            <Segmented
-              options={[{ value: '1', label: 'One' }, { value: '2', label: 'Two' }]}
-              value={String(opponents)}
-              onChange={changeOpponents}
-              labelledBy="dom-opponents"
-            />
+            {together && (
+              <p className={styles.menuNote}>
+                Playing with {andList(others.filter((s) => people?.[s]).map((s) => label(s))) || 'friends'}. The game waits while this menu is open.
+              </p>
+            )}
+            {!guest && (
+              <>
+                <span id="dom-mode" className={styles.menuLabel}>Game</span>
+                <Segmented
+                  options={[{ value: 'draw', label: 'Draw' }, { value: 'fives', label: 'All Fives' }]}
+                  value={mode}
+                  onChange={changeMode}
+                  labelledBy="dom-mode"
+                />
+              </>
+            )}
+            {!together && (
+              <>
+                <span id="dom-opponents" className={styles.menuLabel}>Opponents</span>
+                <Segmented
+                  options={[{ value: '1', label: 'One' }, { value: '2', label: 'Two' }]}
+                  value={String(opponents)}
+                  onChange={changeOpponents}
+                  labelledBy="dom-opponents"
+                />
+              </>
+            )}
             {pending && <span className={styles.menuNote}>Starts with the next round</span>}
-            <button type="button" className={styles.primary} onClick={onNewRound}>
-              {confirmNew ? (fivesNow ? 'Tap again to start over from 0' : 'Tap again to end this round') : fivesNow ? 'New game' : 'New round'}
-            </button>
+            {together ? (
+              <button
+                type="button"
+                className={styles.secondary}
+                onClick={() => {
+                  setMenuOpen(false);
+                  table.leave();
+                }}
+              >
+                Stop playing together
+              </button>
+            ) : (
+              <>
+                <button type="button" className={styles.primary} onClick={onNewRound}>
+                  {confirmNew ? (fivesNow ? 'Tap again to start over from 0' : 'Tap again to end this round') : fivesNow ? 'New game' : 'New round'}
+                </button>
+                <button
+                  type="button"
+                  className={styles.secondary}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    table.openConnect();
+                  }}
+                >
+                  Play with friends
+                </button>
+              </>
+            )}
             <div className={styles.menuRow}>
               <span id="dom-tally" className={styles.menuLabel}>{fivesNow ? 'Show games won' : 'Show tally'}</span>
               <Switch checked={showTally} onChange={setShowTally} labelledBy="dom-tally" />
             </div>
-            {showTally && (
+            {showTally && !together && (
               <button type="button" className={styles.secondary} onClick={() => setGame((g) => resetTally(g))}>
                 Reset tally
               </button>
@@ -425,14 +576,14 @@ export function DominoesScreen() {
         </>
       )}
 
-      <section className={styles.opponents} aria-label="Opponents">
-        {game.hands.slice(1).map((hand, i) => {
-          const seat = i + 1;
+      <section className={styles.opponents} aria-label={together ? 'Other players' : 'Opponents'}>
+        {others.map((seat) => {
+          const hand = game.hands[seat];
           const turn = game.phase === 'play' && game.turn === seat;
           return (
             <div key={seat} className={styles.opponent} data-turn={turn || undefined}>
               <div className={styles.avatar}>
-                <SeatCharacter seat={seat} eyes={turn ? 'open' : 'rest'} size={44} />
+                <SeatCharacter seat={seat} eyes={turn ? 'open' : 'rest'} size={44} deck={people?.[seat]?.deck} />
               </div>
               <div className={styles.oppText}>
                 <span className={styles.oppName}>{label(seat)}</span>
@@ -468,7 +619,7 @@ export function DominoesScreen() {
               className={styles.target}
               data-choosable={selected !== null || undefined}
               disabled={selected === null}
-              aria-label="Play the first tile here"
+              aria-label="Start here: play the first tile"
               style={{ width: START_SPOT.w, height: START_SPOT.h, transform: `translate(${START_SPOT.x}px, ${START_SPOT.y}px)` }}
               onClick={() => selected !== null && playTile(selected, 'right')}
             >
@@ -514,7 +665,7 @@ export function DominoesScreen() {
         </div>
         {fives && (
           <div className={styles.fivesInfo}>
-            <span>You: <strong>{game.scores[0]}</strong> points</span>
+            <span>You: <strong>{game.scores[me]}</strong> points</span>
             {ends && <span>Ends make {endsTotal(game.line, game.up, game.down)}</span>}
           </div>
         )}
@@ -529,7 +680,7 @@ export function DominoesScreen() {
       </div>
 
       <section className={styles.hand} aria-label="Your tiles">
-        {game.hands[0].map((t, index) => {
+        {game.hands[me].map((t, index) => {
           const fits = fitting.has(index);
           return (
             <button
@@ -584,25 +735,30 @@ export function DominoesScreen() {
             <li>An opening double is the spinner. Once both its sides have a tile, its top and bottom open too, so four ends can count.</li>
             <li>The first to {FIVES_TARGET} points wins the game. Choose Draw or All Fives in the menu.</li>
           </ul>
+          <h3 className={styles.rulesHeading}>With friends</h3>
+          <ul className={styles.rules}>
+            <li>Up to three can play, each with their own tiles on their own phone. Tap Play with friends in the menu, make a room, and send its code. A computer can fill the third seat.</li>
+            <li>Whoever made the room chooses Draw or All Fives.</li>
+          </ul>
           <div className={styles.overlayButtons}>
             <button type="button" className={styles.primary} onClick={() => setRulesOpen(false)} autoFocus>Got it</button>
           </div>
         </Overlay>
       )}
 
-      {showEnd && game.result && (
+      {showEnd && game.result && table.card === null && (
         <Overlay labelledBy="dom-end">
-          {game.result.winner === 0 ? (
-            <div className={styles.cheer}><SeatCharacter seat={0} eyes="happy" wave size={96} /></div>
+          {game.result.winner === me ? (
+            <div className={styles.cheer}><SeatCharacter seat={me} eyes="happy" wave size={96} /></div>
           ) : game.result.winner === null ? (
-            <SeatCharacter seat={0} eyes="sleepy" size={90} />
+            <SeatCharacter seat={me} eyes="sleepy" size={90} />
           ) : (
-            <div className={styles.bob}><SeatCharacter seat={game.result.winner} eyes="happy" size={90} /></div>
+            <div className={styles.bob}><SeatCharacter seat={game.result.winner} eyes="happy" size={90} deck={people?.[game.result.winner]?.deck} /></div>
           )}
-          <h2 id="dom-end" className={styles.overlayTitle}>{endTitle(game, name, who)}</h2>
+          <h2 id="dom-end" className={styles.overlayTitle}>{endTitle(game, name, who, me)}</h2>
           <p className={styles.overlaySub}>
-            {game.result.gameOver && game.result.bonus === 0 ? '' : pipsLine(game, who)}
-            {game.result.bonus > 0 && ` ${capitalize(who(game.result.winner!))} ${game.result.winner === 0 ? 'score' : 'scores'} ${game.result.bonus} for them.`}
+            {game.result.gameOver && game.result.bonus === 0 ? '' : pipsLine(game, who, me)}
+            {game.result.bonus > 0 && ` ${capitalize(who(game.result.winner!))} ${game.result.winner === me ? 'score' : 'scores'} ${game.result.bonus} for them.`}
           </p>
           {fives && (
             <div className={styles.chips}>
@@ -621,34 +777,55 @@ export function DominoesScreen() {
               </div>
             </>
           )}
-          <div className={styles.overlayButtons}>
-            <button type="button" className={styles.primary} onClick={() => startRound(opponents)} autoFocus>
-              {game.result.gameOver ? 'New game' : 'Next round'}
-            </button>
-            <a className={styles.secondary} href="#/">Home</a>
-          </div>
+          {guest ? (
+            <>
+              <p className={styles.overlaySub} role="status">
+                Waiting for {host} to start the next {game.result.gameOver ? 'game' : 'round'}…
+              </p>
+              <button type="button" className={styles.textButton} onClick={table.leave}>Stop playing together</button>
+            </>
+          ) : (
+            <>
+              <div className={styles.overlayButtons}>
+                <button type="button" className={styles.primary} onClick={() => startRound(tableCount)} autoFocus>
+                  {game.result.gameOver ? 'New game' : 'Next round'}
+                </button>
+                {!together && <a className={styles.secondary} href="#/">Home</a>}
+              </div>
+              {together && <button type="button" className={styles.textButton} onClick={table.leave}>Stop playing together</button>}
+            </>
+          )}
         </Overlay>
       )}
+
+      <TableCards table={table} gameId="dominoes" title="Dominoes" label={label} />
     </main>
   );
 }
 
-function endTitle(game: DominoesState, name: string, who: (seat: number) => string): string {
+/** Tells finished rounds apart (a friend's phone reads a new result object with every message). */
+function resultKey(game: DominoesState): string | null {
+  return game.result ? JSON.stringify([game.result, game.tally, game.scores]) : null;
+}
+
+function endTitle(game: DominoesState, name: string, who: (seat: number) => string, me: number): string {
   const { winner, blocked, gameOver } = game.result!;
   if (gameOver && winner !== null) {
-    return winner === 0 ? `You reached ${FIVES_TARGET}, ${name}! You win the game` : `${capitalize(who(winner))} reached ${FIVES_TARGET} and wins the game`;
+    return winner === me ? `You reached ${FIVES_TARGET}, ${name}! You win the game` : `${capitalize(who(winner))} reached ${FIVES_TARGET} and wins the game`;
   }
   if (winner === null) return "Nobody can play, and it's a tie";
-  if (blocked) return winner === 0 ? `Nobody can play. You win, ${name}!` : `Nobody can play. ${capitalize(who(winner))} wins`;
-  return winner === 0 ? `You went out first, ${name}!` : `${capitalize(who(winner))} went out first`;
+  if (blocked) return winner === me ? `Nobody can play. You win, ${name}!` : `Nobody can play. ${capitalize(who(winner))} wins`;
+  return winner === me ? `You went out first, ${name}!` : `${capitalize(who(winner))} went out first`;
 }
 
 /** "The black cat had 9 left, the orange cat 14." Everyone but the winner; on a blocked round, everyone. */
-function pipsLine(game: DominoesState, who: (seat: number) => string): string {
+function pipsLine(game: DominoesState, who: (seat: number) => string, me: number): string {
   const { winner, blocked, pips } = game.result!;
-  const seats = game.hands.map((_, seat) => seat).filter((seat) => blocked || seat !== winner);
+  // You first, then round the table
+  const order = game.hands.map((_, k) => (me + k) % game.hands.length);
+  const seats = order.filter((seat) => blocked || seat !== winner);
   const parts = seats.map((seat, i) => {
-    const name = seat === 0 ? (i === 0 ? 'You' : 'you') : i === 0 ? capitalize(who(seat)) : who(seat);
+    const name = seat === me ? (i === 0 ? 'You' : 'you') : i === 0 ? capitalize(who(seat)) : who(seat);
     return i === 0 ? `${name} had ${pips[seat]} left` : `${name} ${pips[seat]}`;
   });
   return `${parts.join(', ')}.`;

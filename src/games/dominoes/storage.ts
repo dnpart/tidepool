@@ -12,11 +12,11 @@ export interface SavedDominoes {
   showTally: boolean;
 }
 
-const BY_ID = new Map(createSet().map((t) => [tileId(t), t]));
+export const BY_ID = new Map(createSet().map((t) => [tileId(t), t]));
 
 const enc = (tiles: Tile[]) => tiles.map(tileId);
 
-function dec(ids: unknown): Tile[] {
+export function dec(ids: unknown): Tile[] {
   if (!Array.isArray(ids)) throw new Error('bad tiles');
   return ids.map((id) => {
     const tile = BY_ID.get(String(id));
@@ -29,7 +29,7 @@ const count = (n: unknown) => (Number.isInteger(n) && (n as number) >= 0 ? (n as
 const isNumber = (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 6;
 
 /** A placed tile is saved as its two numbers left to right, "63" for 6 | 3. */
-function decPlaced(ids: unknown): Placed[] {
+export function decPlaced(ids: unknown): Placed[] {
   if (!Array.isArray(ids)) throw new Error('bad line');
   return ids.map((id) => {
     const s = String(id);

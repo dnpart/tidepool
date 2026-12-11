@@ -58,6 +58,7 @@ This file records progress and decisions made during the build so a new session 
 | 50. Online play with room codes (PLAN.md "Playing online with room codes") | Built Dec 11: `worker/` (live at tidepool-rooms.drnightphlox.workers.dev, deployed by `rooms.yml`), `together/rooms.ts`, Connect's online steps; tested with two Playwright pages against `wrangler dev`; no relay yet (needs the owner's TURN key); waiting for the owner and a friend to try it on different networks |
 | 51. Pond Hop for up to four phones, joining by room code | Built Dec 11 (`games/pondhop/table.ts`; the table parts moved to `together/` with Fishy); tested with three Playwright pages against `wrangler dev`; waiting for the owner and friends to try it |
 | 52. Go on two phones, joining by room code | Built Dec 11 on the shared table (`games/go/table.ts`, `maxSeats: 2`); tested with two Playwright pages against `wrangler dev`; waiting for the owner and a friend to try it |
+| 53. Dominoes for up to three phones, joining by room code | Built Dec 11 on the shared table (`games/dominoes/table.ts`, `maxSeats: 3`); tested with three Playwright pages against `wrangler dev` (Draw, and All Fives with a computer); waiting for the owner and friends to try it |
 
 ## Where things stand (Dec 4)
 
@@ -937,6 +938,19 @@ token stays, still tested).
   message. The host now takes a friend's ask while the table is paused (a friend resigning from their menu asks with it
   open); friends' phones block moves while paused themselves. Tested: a game to the count with both tapping Done, Play
   again, a resign from the menu, pausing, a lost link and Connect again, axe clean.
+- Dominoes with friends (Dec 11; PLAN.md "Dominoes for up to three phones"): `useTable` with `maxSeats: 3`.
+  `games/dominoes/table.ts`: `sendView(game, seat, happened)` sends a seat its own tiles (`h`), the counts (`n`), the
+  boneyard count (`b`), the table, turn, `drawn`, `last`, result, tally, mode, scores, and `e` (`happened`: 'draw' or
+  'turn', so friends' phones play a draw's flip or a turn's sounds and note once per stamp); `readView` rebuilds a
+  `DominoesState` with stand-in tiles (`UNSEEN` 0|1, the lowest tile for `opening`, so `legalPlays` and `mustDraw` on
+  the phone whose turn it is come out as on the host; a test checks). Asks `play` (tile id and end), `draw` (one tile),
+  `pass`. The screen's `perform(seat, ask)` / `act` / `apply(next, happened)` / `effectsOf` replace the old direct
+  `setGame`s, solo too: a person's draws flip one at a time, a computer's come with its turn. The end card is told
+  apart by `resultKey` (result, tally, scores). The host's `mode` picks Draw or All Fives for the table; guests' menus
+  have no Game or Opponents. The "Start here" spot's label is now "Start here: play the first tile" (axe flagged the
+  old one, which didn't contain its visible words). Tested: three phones to the end card, Next round, a lost link and
+  Play on; two phones and a computer in All Fives over two rounds (scores carried), a pause; solo rounds and reload;
+  axe clean.
 - Fishy with hands of five (five cards showing, the rest face down) was built and then undone at the owner's request
   (commit c68ecf1 has it, if it's ever wanted again). The rules are back to seeing your whole hand, with 18 cards set
   aside in two-player games.

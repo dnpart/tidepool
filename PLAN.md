@@ -1215,6 +1215,15 @@ over (everyone saw those). A friend's phone sends "play these cards", "call" or 
 with the rules. The game waits for a person to answer a claim, however long they take. Everyone else is shown going
 round the table from your left, the order plays and calls go in.
 
+**Dominoes for up to three phones** (Dec 11, built the same night as Go on two phones) uses the same table again:
+Play with friends in Dominoes' menu, a room for up to three, Who's playing with a computer for the third seat when
+only two people come. The host deals and holds every hand and the boneyard, and sends each phone its own tiles, how
+many everyone else holds, how many are left in the boneyard, and the table (the line, the spinner's arms, whose turn,
+the last turn, the points). A friend's phone sends "play this tile on this end", "draw one" or "pass", and the host
+checks each with the rules; drawing goes one tile at a time, as it does alone. The host chooses Draw or All Fives
+(before making the room, or in the menu for the next round); points and the tally are just for this time together.
+Everyone else is shown going round the table from your left, the order turns go in.
+
 ### Playing online with room codes (Dec 8, 2026)
 
 The owner asked for online play, so friends who aren't on the same Wi-Fi can race too, without the owner managing
@@ -1377,7 +1386,7 @@ Then online play (see "Playing online with room codes"):
     each phone's corner, empty seats played by the computer. Checkpoint: three or four phones play a full game. Built
     Dec 11 (`games/pondhop/table.ts`, `useTable.ts`, `TableCards.tsx`; Connect takes several friends in one room).
 
-Then phase 39 (Fishy together, built Dec 11 after 51), Go on two phones (built Dec 11), Dominoes together, Speed together, and the APK.
+Then phase 39 (Fishy together, built Dec 11 after 51), Go on two phones (built Dec 11), Dominoes together (built Dec 11), Speed together, and the APK.
 
 ## Polish checklist and open decisions
 
