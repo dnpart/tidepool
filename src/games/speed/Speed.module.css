@@ -414,3 +414,62 @@
 .screen[data-reduced='true'] .handCard[data-shaking] {
   animation: none;
 }
+.countdown {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.countdown span {
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 64px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+  animation: count-in 700ms ease-out both;
+}
+
+@keyframes count-in {
+  from { transform: scale(1.5); opacity: 0; }
+  30% { transform: scale(1); opacity: 1; }
+}
+
+.screen[data-reduced='true'] .countdown span {
+  animation: none;
+}
+
+.textButton {
+  display: block;
+  min-height: var(--tap);
+  margin: 8px auto -6px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-decoration: underline;
+  font: inherit;
+  font-weight: 700;
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+
+.textButton:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.friendNote {
+  margin: 4px 0 0;
+  color: var(--sub);
+  font-weight: 700;
+  font-size: var(--fs-small);
+}

@@ -2,7 +2,7 @@
 // Session per friend, hears their asks and passes them to the game to check, and sends every phone the table and its
 // view of the game after each change. A friend's phone keeps one Session to the host and shows what it sends. Both
 // pause the table from the menu or when the app goes to the background, and handle lost links, connecting again, and
-// leaving. Used by Pond Hop and Fishy.
+// leaving. Used by Pond Hop, Fishy, Go, Dominoes and Speed.
 import { useEffect, useRef, useState } from 'react';
 import { takeJoin } from './rooms';
 import type { Session } from './session';

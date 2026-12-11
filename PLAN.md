@@ -1273,8 +1273,13 @@ last.
   their own turn to call. (It was first until the owner reordered on Dec 8.)
 - **Pond Hop:** up to four people, using the star above.
 - **Dominoes:** up to three people.
-- **Speed, later.** It is the most fun to play with someone but the hardest to network, because it is a real race: both
-  players can play on the same pile at the same moment. The design, kept for when it is built:
+- **Speed** (built Dec 11, last, on the same table with two seats). It is the most fun to play with someone but the
+  hardest to network, because it is a real race: both players can play on the same pile at the same moment. Built as
+  designed below, with three differences: it joins by room code like the other games (Race a friend on their phone,
+  on the Start card and in the menu), the host's Start in Who's playing takes the place of both tapping Ready, and the
+  friend's card goes onto the pile on their own screen at once, sliding back with a shake if the host's answer says it
+  didn't count. The host's phone sends each side only its own hand; the other hand, the draw piles and the side piles
+  go as counts. The design as planned:
   - Menu, Play with a friend, then Start a game / Join a game; both tap Ready and both phones count down 3-2-1.
   - The host decides close calls: whichever card reaches it first wins, and the slower card slides back to its hand
     with a shake. On home Wi-Fi a move arrives in a few hundredths of a second; on a weak hotspot the guest may lose some
@@ -1386,7 +1391,7 @@ Then online play (see "Playing online with room codes"):
     each phone's corner, empty seats played by the computer. Checkpoint: three or four phones play a full game. Built
     Dec 11 (`games/pondhop/table.ts`, `useTable.ts`, `TableCards.tsx`; Connect takes several friends in one room).
 
-Then phase 39 (Fishy together, built Dec 11 after 51), Go on two phones (built Dec 11), Dominoes together (built Dec 11), Speed together, and the APK.
+Then phase 39 (Fishy together, built Dec 11 after 51), Go on two phones (built Dec 11), Dominoes together (built Dec 11), Speed together (built Dec 11), and the APK.
 
 ## Polish checklist and open decisions
 

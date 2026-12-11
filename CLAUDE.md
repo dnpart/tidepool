@@ -59,6 +59,7 @@ This file records progress and decisions made during the build so a new session 
 | 51. Pond Hop for up to four phones, joining by room code | Built Dec 11 (`games/pondhop/table.ts`; the table parts moved to `together/` with Fishy); tested with three Playwright pages against `wrangler dev`; waiting for the owner and friends to try it |
 | 52. Go on two phones, joining by room code | Built Dec 11 on the shared table (`games/go/table.ts`, `maxSeats: 2`); tested with two Playwright pages against `wrangler dev`; waiting for the owner and a friend to try it |
 | 53. Dominoes for up to three phones, joining by room code | Built Dec 11 on the shared table (`games/dominoes/table.ts`, `maxSeats: 3`); tested with three Playwright pages against `wrangler dev` (Draw, and All Fives with a computer); waiting for the owner and friends to try it |
+| 54. Speed with a friend, joining by room code | Built Dec 11 on the shared table (`games/speed/table.ts`, `maxSeats: 2`); tested with two Playwright pages against `wrangler dev`; waiting for the owner and a friend to try it |
 
 ## Where things stand (Dec 4)
 
@@ -951,6 +952,19 @@ token stays, still tested).
   old one, which didn't contain its visible words). Tested: three phones to the end card, Next round, a lost link and
   Play on; two phones and a computer in All Fives over two rounds (scores carried), a pause; solo rounds and reload;
   axe clean.
+- Speed with a friend (Dec 11; PLAN.md "Which games, and in what order", Speed): `useTable` with `maxSeats: 2`; the
+  host's phone runs the race, the friend is the rules' `'octo'` side. `games/speed/table.ts`: `sendView(game, seat,
+  extras)` sends a seat its own hand, the other hand as booleans, draw and side piles as counts, each center pile's
+  top two cards, the winner, and `extras` (`count`, the 3-2-1; `flipping`, `flips`; `arrivals`; `plays` per seat;
+  `answers`, the host's last eight [ask number, counted] for the friend; `again`), all turned to the seat's side;
+  `readView` rebuilds a `SpeedState` with stand-ins. Asks: `play` (`n`, card id, pile) and `again`. The friend's phone
+  shows its plays at once (`shownAhead` over `pending`: the card on the pile, its slot empty until the host's view
+  refills it) and shakes a card back when its answer is false (or after 3s with none). The host counts 3-2-1
+  (`COUNT_MS` 700) whenever the table frees up (start, after any pause or menu, after Connect again); the friend's
+  plays only count while the host is racing. `menuOrRules` is the menu or Pause, so either pauses both. Play again
+  needs both. The octopus and its pace are off with a friend (the tag reads "With a friend"); the stalemate flip runs
+  on the host only. Tested: two races to the end, a pause from the friend's menu with the count after, Play again from
+  both, a lost link and Connect again mid-race (counted in again); solo against the octopus; axe clean.
 - Fishy with hands of five (five cards showing, the rest face down) was built and then undone at the owner's request
   (commit c68ecf1 has it, if it's ever wanted again). The rules are back to seeing your whole hand, with 18 cards set
   aside in two-player games.

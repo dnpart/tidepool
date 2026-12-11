@@ -1,4 +1,4 @@
-// The cards of a turn-based game with friends on other phones (Pond Hop, Fishy): the lobby (who's in, how many
+// The cards of a turn-based game with friends on other phones (Pond Hop, Fishy, Go, Dominoes, Speed): the lobby (who's in, how many
 // computers, Start), a friend paused, a lost link (Connect again, or play on with a computer in their seat), the table
 // ending, and the connect sheet.
 import { lazy, Suspense } from 'react';
