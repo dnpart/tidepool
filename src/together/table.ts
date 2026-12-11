@@ -95,15 +95,15 @@ export function parseHost<V>(
   return view === null ? null : { t: 'table', you: m.you, info, view };
 }
 
-/** The table's seats: the people first (the host at 0), then the computers. */
-export const seatsFor = (people: readonly Person[], computers: number): (Person | null)[] => [
+/** The table's seats: the people first (the host at 0), then the computers, `max` in all (four, or two for Go). */
+export const seatsFor = (people: readonly Person[], computers: number, max = TABLE_SEATS): (Person | null)[] => [
   ...people,
-  ...Array<null>(Math.max(0, Math.min(computers, TABLE_SEATS - people.length))).fill(null),
+  ...Array<null>(Math.max(0, Math.min(computers, max - people.length))).fill(null),
 ];
 
-/** How many computers can join a table of this many people: at least one other player, at most four in all. */
-export const computerChoices = (people: number): number[] =>
-  Array.from({ length: TABLE_SEATS - people + 1 }, (_, n) => n).filter((n) => people + n >= 2);
+/** How many computers can join a table of this many people: at least one other player, at most `max` in all. */
+export const computerChoices = (people: number, max = TABLE_SEATS): number[] =>
+  Array.from({ length: Math.max(0, max - people + 1) }, (_, n) => n).filter((n) => people + n >= 2);
 
 /** The seat a phone connecting again takes: the one it asks for if that seat lost its link, else the first lost seat. */
 export const rejoinSeat = (lost: readonly number[], asked: number | null): number | null =>

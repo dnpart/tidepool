@@ -4,7 +4,7 @@
 import { lazy, Suspense } from 'react';
 import { SeatCharacter } from '../games/seats';
 import { Segmented } from '../settings/controls';
-import { computerChoices, TABLE_SEATS, type TableInfo } from './table';
+import { computerChoices, type TableInfo } from './table';
 import type { Table } from './useTable';
 import styles from './TableCards.module.css';
 
@@ -35,6 +35,10 @@ export function TableCards({ table, gameId, title, label, tint, colorName }: Tab
   const stop = (
     <button type="button" className={styles.textButton} onClick={table.leave}>Stop playing together</button>
   );
+  const people = info ? info.seats.filter(Boolean).length : 0;
+  const choices = computerChoices(people, table.maxSeats);
+  /** With only two people, playing on without one isn't playing together any more. */
+  const canPlayOn = people - table.lost.length >= 2;
 
   return (
     <>
@@ -46,15 +50,17 @@ export function TableCards({ table, gameId, title, label, tint, colorName }: Tab
           <SeatsRow info={info} mySeat={mySeat} label={label} tint={tint} colorName={colorName} />
           {role === 'host' ? (
             <>
-              <div className={styles.choice}>
-                <span id={`${gameId}-computers`} className={styles.menuLabel}>Computer players</span>
-                <Segmented
-                  options={computerChoices(info.seats.filter(Boolean).length).map((n) => ({ value: String(n), label: COUNT_WORDS[n] }))}
-                  value={String(info.seats.length - info.seats.filter(Boolean).length)}
-                  onChange={(v) => table.chooseComputers(Number(v))}
-                  labelledBy={`${gameId}-computers`}
-                />
-              </div>
+              {choices.length > 1 && (
+                <div className={styles.choice}>
+                  <span id={`${gameId}-computers`} className={styles.menuLabel}>Computer players</span>
+                  <Segmented
+                    options={choices.map((n) => ({ value: String(n), label: COUNT_WORDS[n] }))}
+                    value={String(info.seats.length - people)}
+                    onChange={(v) => table.chooseComputers(Number(v))}
+                    labelledBy={`${gameId}-computers`}
+                  />
+                </div>
+              )}
               <div className={styles.overlayButtons}>
                 <button type="button" className={styles.primary} onClick={table.start} autoFocus>Start</button>
               </div>
@@ -90,12 +96,16 @@ export function TableCards({ table, gameId, title, label, tint, colorName }: Tab
                   : `Tap Connect again on both phones and scan the codes again. The game carries on where it stopped.`}
               </p>
               <div className={styles.overlayButtons}>
-                <button type="button" className={styles.secondary} onClick={() => table.lost.forEach(table.playOn)}>
-                  Play on without {lostNames.length > 1 ? 'them' : lostNames[0]}
-                </button>
+                {canPlayOn ? (
+                  <button type="button" className={styles.secondary} onClick={() => table.lost.forEach(table.playOn)}>
+                    Play on without {lostNames.length > 1 ? 'them' : lostNames[0]}
+                  </button>
+                ) : (
+                  <button type="button" className={styles.secondary} onClick={table.leave}>Stop playing</button>
+                )}
                 <button type="button" className={styles.primary} onClick={table.connectAgain} autoFocus>Connect again</button>
               </div>
-              <p className={styles.overlaySub}>Playing on, a computer takes their seat.</p>
+              {canPlayOn && <p className={styles.overlaySub}>Playing on, a computer takes their seat.</p>}
             </>
           ) : table.lost.includes(0) ? (
             <>
@@ -138,7 +148,7 @@ export function TableCards({ table, gameId, title, label, tint, colorName }: Tab
             game={gameId}
             title={title}
             table={{
-              seats: TABLE_SEATS,
+              seats: table.maxSeats,
               expect: table.connecting === 'again' && role === 'host' ? table.lost.length : undefined,
               onDone: table.connectDone,
             }}

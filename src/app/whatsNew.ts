@@ -12,6 +12,7 @@ export const UPDATES: Update[] = [
   {
     date: '2026-12-11',
     items: [
+      'Go: play a friend on their own phone. Tap Play with a friend on their phone in the menu, make a room, and send its code.',
       'Fishy: play with up to three friends, each holding their own cards on their own phone. Tap Play with friends in the menu, make a room, and send its code.',
       'Pond Hop: play with up to three friends, each on their own phone. Tap Play with friends in the menu, make a room, and send its code. Empty corners can be computer players.',
       'Bubble Pals and Tide Swap: race a friend anywhere online. Tap Play with a friend, make a room, and send your friend its code.',

@@ -26,6 +26,8 @@ export type LeftReason = 'host' | 'gone' | 'everyone';
 export interface TableOptions<V, A> {
   /** The game's registry id (a friend's room link names it). */
   gameId: string;
+  /** Players at most, people and computers (four; two for Go). */
+  maxSeats?: number;
   me: Person;
   /** The host: how many seats its game has now, and each seat's view of it as sent (`readView` reads it back). */
   seatsNow: number;
@@ -51,6 +53,7 @@ export interface TableOptions<V, A> {
 }
 
 export function useTable<V, A>(o: TableOptions<V, A>) {
+  const maxSeats = o.maxSeats ?? TABLE_SEATS;
   const opts = useRef(o);
   opts.current = o;
   const [role, setRole] = useState<'host' | 'guest' | null>(null);
@@ -87,8 +90,8 @@ export function useTable<V, A>(o: TableOptions<V, A>) {
 
   /** The lobby's seats: the people in the order they joined, then the computers asked for. */
   const lobby = (people: Person[], n = computersRef.current): TableInfo => {
-    const fits = Math.min(n, TABLE_SEATS - people.length);
-    const seats = seatsFor(people, Math.max(fits, people.length < 2 ? 1 : 0));
+    const fits = Math.min(n, maxSeats - people.length);
+    const seats = seatsFor(people, Math.max(fits, people.length < 2 ? 1 : 0), maxSeats);
     return { seats, started: false, paused: null, lost: [], stamp: 0 };
   };
   const people = (i: TableInfo | null) => (i ? i.seats.filter((p): p is Person => p !== null) : []);
@@ -124,7 +127,8 @@ export function useTable<V, A>(o: TableOptions<V, A>) {
     const i = infoRef.current;
     if (!i) return;
     if (m.t === 'act') {
-      if (!tableHeld(i)) opts.current.onAsk(seat, m.a);
+      // Taken during a pause too: a friend resigning from their menu asks while it holds the table open
+      if (i.started && !i.lost.length) opts.current.onAsk(seat, m.a);
     } else if (m.t === 'pause') {
       pausers.current.set(seat, m.away);
       change((x) => ({ ...x, paused: firstPause() }));
@@ -176,7 +180,7 @@ export function useTable<V, A>(o: TableOptions<V, A>) {
     }
     const now = people(infoRef.current);
     const base = now.length ? now : [opts.current.me];
-    if (base.length >= TABLE_SEATS) return s.close();
+    if (base.length >= maxSeats) return s.close();
     seatLine(base.length, s);
     setBoth(lobby([...base, { ...s.friend }]));
   };
@@ -282,6 +286,7 @@ export function useTable<V, A>(o: TableOptions<V, A>) {
     role,
     info,
     mySeat,
+    maxSeats,
     /** The game should wait (and this phone's own moves too). */
     held,
     card,

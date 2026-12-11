@@ -57,6 +57,7 @@ This file records progress and decisions made during the build so a new session 
 | 49. Tide Swap on two phones | Built Dec 8 on the shared pieces (`games/falling/useFriendGame.ts`, `FriendCards.tsx`); tested with two Playwright pages; waiting for the owner and a friend to try it |
 | 50. Online play with room codes (PLAN.md "Playing online with room codes") | Built Dec 11: `worker/` (live at tidepool-rooms.drnightphlox.workers.dev, deployed by `rooms.yml`), `together/rooms.ts`, Connect's online steps; tested with two Playwright pages against `wrangler dev`; no relay yet (needs the owner's TURN key); waiting for the owner and a friend to try it on different networks |
 | 51. Pond Hop for up to four phones, joining by room code | Built Dec 11 (`games/pondhop/table.ts`; the table parts moved to `together/` with Fishy); tested with three Playwright pages against `wrangler dev`; waiting for the owner and friends to try it |
+| 52. Go on two phones, joining by room code | Built Dec 11 on the shared table (`games/go/table.ts`, `maxSeats: 2`); tested with two Playwright pages against `wrangler dev`; waiting for the owner and a friend to try it |
 
 ## Where things stand (Dec 4)
 
@@ -925,6 +926,17 @@ token stays, still tested).
   table from your left (`others`). Computers run on the host only; the game waits for a person however long.
   Tested: three phones to the end card, Play again, pausing, a lost link and Play on, axe clean; not Connect again (the
   same shared code as Pond Hop, where it was).
+- Go on two phones (Dec 11; PLAN.md "Go on two phones"): `useTable` with `maxSeats: 2` (the table, `computerChoices`
+  and `seatsFor` take a max; the lobby hides Computer players when there's no choice; Connect words a two-seat table
+  like a race, `many` in Connect). The lost card offers Stop playing instead of Play on when fewer than two people would
+  be left (true in every game). `games/go/table.ts`: the view is the saved-game string plus `d`, the seats that tapped
+  Done; asks `play` / `pass` / `resign` / `toggle` / `resume` / `done`. The screen's `perform(seat, ask)` does every
+  ask on the host or alone (`act` sends it from the friend's phone); `done` needs both seats (`doneBy`), and a toggle
+  or Keep playing clears it. `me` is 1 on the friend's phone; the player cards show you first, the friend as seat 1's
+  character in their deck. `resultKey` tells ends apart, since the friend's phone reads a new result object every
+  message. The host now takes a friend's ask while the table is paused (a friend resigning from their menu asks with it
+  open); friends' phones block moves while paused themselves. Tested: a game to the count with both tapping Done, Play
+  again, a resign from the menu, pausing, a lost link and Connect again, axe clean.
 - Fishy with hands of five (five cards showing, the rest face down) was built and then undone at the owner's request
   (commit c68ecf1 has it, if it's ever wanted again). The rules are back to seeing your whole hand, with 18 cards set
   aside in two-player games.

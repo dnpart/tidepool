@@ -1108,7 +1108,12 @@ Asked for by the owner on Dec 7, in place of checkers and chess (dropped). Decid
 - **Sounds:** a soft stone click per move, `pop` for captures (pitch by how many), `win`, `invalid` for a shake.
 - **Home:** "Go", "Surround more of the pond than the octopus" (the deck names the character).
 - **Saved:** `tidepool.go`: the board, moves for ko, captures, whose turn, passes, level, opponent, danger hint, tally.
-- Later, Go on two phones, after Fishy together.
+- **Go on two phones** (built Dec 11, after Fishy together): **Play with a friend on their phone** in the menu (passing
+  the phone stays under Play against). The same room-code table as Pond Hop and Fishy, two seats: the host plays cream,
+  the friend ink, whoever starts alternates by game. The host checks every stone; the friend's phone sends its stone,
+  pass, resign or marking taps. While marking, either can tap a group (for both), and the count stands once both have
+  tapped Done; a change to the marking takes back any Done. A lost link offers Connect again or Stop playing (with two,
+  there's no playing on with a computer).
 
 ## Playing together on two phones
 
@@ -1372,7 +1377,7 @@ Then online play (see "Playing online with room codes"):
     each phone's corner, empty seats played by the computer. Checkpoint: three or four phones play a full game. Built
     Dec 11 (`games/pondhop/table.ts`, `useTable.ts`, `TableCards.tsx`; Connect takes several friends in one room).
 
-Then phase 39 (Fishy together, built Dec 11 after 51), Go on two phones, Dominoes together, Speed together, and the APK.
+Then phase 39 (Fishy together, built Dec 11 after 51), Go on two phones (built Dec 11), Dominoes together, Speed together, and the APK.
 
 ## Polish checklist and open decisions
 

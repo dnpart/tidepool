@@ -66,6 +66,8 @@ export interface ConnectProps {
 
 export function Connect({ game, title, again, joinCode, table, onConnected, onCancel }: ConnectProps) {
   const { settings, update } = useSettings();
+  /** A table for more than two (Pond Hop, Fishy); Go's table is two, worded like a race. */
+  const many = !!table && table.seats > 2;
   const headingId = useId();
   const nameId = useId();
   const codeId = useId();
@@ -436,9 +438,9 @@ export function Connect({ game, title, again, joinCode, table, onConnected, onCa
 
         {step.name === 'start' && !again && !(linkCode && !begun.current) && (
           <>
-            <h2 id={headingId} className={styles.heading}>Play {title} with {table ? 'friends' : 'a friend'}</h2>
+            <h2 id={headingId} className={styles.heading}>Play {title} with {many ? 'friends' : 'a friend'}</h2>
             <p className={styles.sub}>
-              {table
+              {many
                 ? `Your friends can be anywhere with internet. One of you makes a room, and up to ${table.seats - 1} others join it with the room’s code.`
                 : 'Your friend can be anywhere with internet. One of you makes a room, and the other joins it with the room’s code.'}
             </p>
@@ -456,10 +458,10 @@ export function Connect({ game, title, again, joinCode, table, onConnected, onCa
             <h2 id={headingId} className={styles.heading}>Play nearby, with no internet</h2>
             <ol className={styles.steps}>
               <li>Put both phones on the same Wi-Fi, or turn on one phone&rsquo;s hotspot and join it with the other. No internet needed.</li>
-              <li>Open {title} on both phones and choose Play with {table ? 'friends' : 'a friend'}, then Scan codes instead.</li>
+              <li>Open {title} on both phones and choose Play with {many ? 'friends' : 'a friend'}, then Scan codes instead.</li>
               <li>On one phone, tap <b>Start</b>. On the other, tap <b>Join</b>. Each phone then scans the other&rsquo;s code.</li>
             </ol>
-            {table && <p className={styles.sub}>Scanning codes links two phones. For more players, play online.</p>}
+            {many && <p className={styles.sub}>Scanning codes links two phones. For more players, play online.</p>}
             {note && <p className={styles.note} role="status">{note}</p>}
             <div className={styles.buttons}>
               <button type="button" className={styles.primary} onClick={onHost} autoFocus>Start</button>
@@ -478,7 +480,7 @@ export function Connect({ game, title, again, joinCode, table, onConnected, onCa
             <p className={styles.sub}>
               {friend
                 ? `On ${friend}’s phone, tap Connect again. It finds this room by itself.`
-                : table
+                : many
                   ? `Tell your friends this code. On their phones: open ${title}, tap Play with friends, then Join a room.`
                   : `Tell your friend this code. On their phone: open ${title}, tap Play with a friend, then Join a room.`}
             </p>
@@ -505,7 +507,7 @@ export function Connect({ game, title, again, joinCode, table, onConnected, onCa
             )}
             {!(table && arrived.length >= table.seats - 1) && (
               <p className={styles.waiting} role="status">
-                {table && !friend ? 'Waiting for friends…' : 'Waiting for your friend…'} The room stays open for {ROOM_MINUTES} minutes.
+                {many && !friend ? 'Waiting for friends…' : 'Waiting for your friend…'} The room stays open for {ROOM_MINUTES} minutes.
               </p>
             )}
           </>
