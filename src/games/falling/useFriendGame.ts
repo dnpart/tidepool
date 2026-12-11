@@ -4,12 +4,15 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Role } from '../../together/race';
 import type { FriendInfo, Session } from '../../together/session';
+import { takeJoin } from '../../together/rooms';
 import { useRace } from '../../together/useRace';
 import type { Pace } from './speed';
 
 export type FriendCard = 'lobby' | 'end' | 'paused' | 'lost' | 'left' | null;
 
 export interface FriendGameOptions<S> {
+  /** The game's registry id (a friend's room link names it). */
+  gameId: string;
   /** The saved pace, which the host starts with. */
   pace: Pace;
   /** The game's own menu or How to play is open (which pauses both phones). */
@@ -26,7 +29,9 @@ export interface FriendGameOptions<S> {
 export function useFriendGame<S>(o: FriendGameOptions<S>) {
   const [session, setSession] = useState<Session | null>(null);
   /** The connect sheet: off, a new friend, or the same friend again after a lost link. */
-  const [connecting, setConnecting] = useState<false | 'new' | 'again'>(false);
+  // A friend's room link opened this game: the connect sheet joins that room straight away
+  const [joinCode, setJoinCode] = useState(() => takeJoin(o.gameId));
+  const [connecting, setConnecting] = useState<false | 'new' | 'again'>(() => (joinCode ? 'new' : false));
   const friendRef = useRef<FriendInfo | null>(null);
   if (session) friendRef.current = session.friend;
 
@@ -52,8 +57,12 @@ export function useFriendGame<S>(o: FriendGameOptions<S>) {
     if (connecting === 'new') o.onStart();
     session?.close();
     setConnecting(false);
+    setJoinCode(null);
     setSession(s);
   };
+  /** The room the race was in (online), for Connect again. */
+  const roomRef = useRef<string | undefined>(undefined);
+  if (session) roomRef.current = session.room;
 
   return {
     race,
@@ -67,6 +76,8 @@ export function useFriendGame<S>(o: FriendGameOptions<S>) {
     running: race.racing && !busy,
     myPause,
     connecting,
+    joinCode,
+    room: roomRef.current,
     /** Which friend card shows (one at a time); 'end' only once the screen has shown its end. */
     card: (showEnd: boolean): FriendCard =>
       !rs || busy ? null
@@ -77,7 +88,10 @@ export function useFriendGame<S>(o: FriendGameOptions<S>) {
                 : rs.paused ? 'paused' : null,
     openConnect: () => setConnecting('new'),
     connectAgain: () => setConnecting('again'),
-    cancelConnect: () => setConnecting(false),
+    cancelConnect: () => {
+      setConnecting(false);
+      setJoinCode(null);
+    },
     connected,
     leave: () => {
       dispatch({ kind: 'leave' });
@@ -85,6 +99,7 @@ export function useFriendGame<S>(o: FriendGameOptions<S>) {
       setSession(null);
       setConnecting(false);
       friendRef.current = null;
+      roomRef.current = undefined;
       o.onLeft();
     },
     /** Closing the menu or How to play: resume, if this phone paused for them. */

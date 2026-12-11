@@ -162,6 +162,7 @@ export function TideSwapScreen() {
   const areaRef = useRef<HTMLDivElement>(null);
 
   const friendGame = useFriendGame<SwapSnap>({
+    gameId: 'tideswap',
     pace,
     menuOrRules: menuOpen || rulesOpen,
     onGo: (seed) => reset(true, 'versus', undefined, seed),

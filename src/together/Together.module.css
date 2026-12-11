@@ -216,3 +216,20 @@
 @keyframes fade-in {
   from { opacity: 0; }
 }
+
+/* Online: the room's code, big enough to read out to a friend */
+.roomCode {
+  margin: 4px 0;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(var(--fs-heading) * 2);
+  letter-spacing: 0.18em;
+  padding-left: 0.18em;
+}
+
+.codeInput {
+  text-align: center;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}

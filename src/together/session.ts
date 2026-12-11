@@ -28,6 +28,8 @@ export interface Hello extends FriendInfo {
 export interface Session {
   role: Role;
   friend: FriendInfo;
+  /** Online: the room's code, so Connect again can ask for the same room. Nearby: undefined. */
+  room?: string;
   send(message: object): void;
   /** Every message after the hello, parsed (anything that isn't JSON is dropped). Kept until someone listens. */
   listen(handler: (message: unknown) => void): void;

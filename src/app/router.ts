@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { rememberJoin } from '../together/rooms';
 
 export type Route =
   | { name: 'home' }
@@ -12,7 +13,8 @@ export type Route =
   | { name: 'feedback'; from?: 'home' }
   /** Settings → What's new (`#/whats-new`). */
   | { name: 'whatsNew'; from?: 'home' }
-  | { name: 'play'; gameId: string };
+  /** `join`: a room code from a friend's link (`#/play/bubblepals/join/K7MQ`), for online play. */
+  | { name: 'play'; gameId: string; join?: string };
 
 /** Parses a location hash such as "#/play/solitaire". Anything unknown goes Home. */
 export function parseHash(hash: string): Route {
@@ -30,6 +32,7 @@ export function parseHash(hash: string): Route {
     if (parts[1] === 'home') return { name: parts[0], from: 'home' };
   }
   if (parts[0] === 'play' && parts.length === 2) return { name: 'play', gameId: parts[1] };
+  if (parts[0] === 'play' && parts.length === 4 && parts[2] === 'join') return { name: 'play', gameId: parts[1], join: parts[3] };
   return { name: 'home' };
 }
 
@@ -55,10 +58,23 @@ export function hrefFor(route: Route): string {
   }
 }
 
+/**
+ * The route for the address bar. A friend's room link is handed to the game's friend sheet (`rememberJoin`) and the
+ * address goes back to the plain game, so a reload or coming back later doesn't join again.
+ */
+function current(): Route {
+  const route = parseHash(window.location.hash);
+  if (route.name !== 'play' || !route.join) return route;
+  rememberJoin(route.gameId, route.join);
+  const plain: Route = { name: 'play', gameId: route.gameId };
+  history.replaceState(history.state, '', hrefFor(plain));
+  return plain;
+}
+
 export function useRoute(): Route {
-  const [route, setRoute] = useState(() => parseHash(window.location.hash));
+  const [route, setRoute] = useState(current);
   useEffect(() => {
-    const onChange = () => setRoute(parseHash(window.location.hash));
+    const onChange = () => setRoute(current());
     window.addEventListener('hashchange', onChange);
     return () => window.removeEventListener('hashchange', onChange);
   }, []);

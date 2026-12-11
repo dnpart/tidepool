@@ -1,6 +1,7 @@
-// A direct link between two phones on the same Wi-Fi or hotspot (WebRTC data channel), set up by swapping two QR codes:
-// the host shows an offer, the guest scans it and shows an answer, the host scans that. No servers are involved, so it
-// works offline; the phones find each other on the local network.
+// A direct link between two phones (WebRTC data channel). Nearby: set up by swapping two QR codes (the host shows an
+// offer, the guest scans it and shows an answer, the host scans that), with no servers at all, so it works offline on
+// the same Wi-Fi or a hotspot. Online: the same offer and answer go through a room (rooms.ts), and the phones use an
+// address check and, where needed, a relay (`iceServers`) to reach each other across the internet.
 import { decodeCode, encodeCode } from './code';
 
 /** How long to wait for the phone to list its network addresses before making a code with what it has. */
@@ -61,38 +62,53 @@ function channelOpen(channel: RTCDataChannel): Promise<Channel> {
   });
 }
 
-// No STUN or TURN servers: the phones only ever talk over the network they share
-const newConnection = () => new RTCPeerConnection({ iceServers: [] });
+/** Nearby has no servers: the phones only ever talk over the network they share. */
+const newConnection = (iceServers: RTCIceServer[] = []) => new RTCPeerConnection({ iceServers });
 
-/** The first phone: makes the offer code to show. */
-export async function host(): Promise<{ link: Link; code: string }> {
-  const pc = newConnection();
+/** The first phone: its offer (every address listed, since it goes whole by QR code or room). */
+export async function offer(iceServers?: RTCIceServer[]): Promise<{ link: Link; sdp: string }> {
+  const pc = newConnection(iceServers);
   const channel = pc.createDataChannel('tidepool', { ordered: true });
   await pc.setLocalDescription(await pc.createOffer());
   await gathered(pc);
-  const code = await encodeCode('offer', pc.localDescription!.sdp);
-  return { link: { pc, open: channelOpen(channel) }, code };
+  return { link: { pc, open: channelOpen(channel) }, sdp: pc.localDescription!.sdp };
 }
 
-/** The first phone again: takes the answer code it scanned. False if the code isn't an answer. */
-export async function finishHost(link: Link, answerCode: string): Promise<boolean> {
-  const sdp = await decodeCode(answerCode, 'answer');
-  if (!sdp) return false;
+/** The first phone again: takes the second phone's answer. */
+export async function accept(link: Link, sdp: string): Promise<void> {
   await link.pc.setRemoteDescription({ type: 'answer', sdp });
-  return true;
 }
 
-/** The second phone: takes the offer code it scanned and makes the answer code to show. Null if it isn't an offer. */
-export async function join(offerCode: string): Promise<{ link: Link; code: string } | null> {
-  const sdp = await decodeCode(offerCode, 'offer');
-  if (!sdp) return null;
-  const pc = newConnection();
+/** The second phone: takes the offer and makes its answer. */
+export async function answer(offerSdp: string, iceServers?: RTCIceServer[]): Promise<{ link: Link; sdp: string }> {
+  const pc = newConnection(iceServers);
   const open = new Promise<Channel>((resolve) =>
     pc.addEventListener('datachannel', (e) => resolve(channelOpen(e.channel)), { once: true }),
   );
-  await pc.setRemoteDescription({ type: 'offer', sdp });
+  await pc.setRemoteDescription({ type: 'offer', sdp: offerSdp });
   await pc.setLocalDescription(await pc.createAnswer());
   await gathered(pc);
-  const code = await encodeCode('answer', pc.localDescription!.sdp);
-  return { link: { pc, open }, code };
+  return { link: { pc, open }, sdp: pc.localDescription!.sdp };
+}
+
+/** Nearby, the first phone: makes the offer code to show. */
+export async function host(): Promise<{ link: Link; code: string }> {
+  const made = await offer();
+  return { link: made.link, code: await encodeCode('offer', made.sdp) };
+}
+
+/** Nearby, the first phone again: takes the answer code it scanned. False if the code isn't an answer. */
+export async function finishHost(link: Link, answerCode: string): Promise<boolean> {
+  const sdp = await decodeCode(answerCode, 'answer');
+  if (!sdp) return false;
+  await accept(link, sdp);
+  return true;
+}
+
+/** Nearby, the second phone: takes the offer code it scanned and makes the answer code to show. Null if it isn't an offer. */
+export async function join(offerCode: string): Promise<{ link: Link; code: string } | null> {
+  const sdp = await decodeCode(offerCode, 'offer');
+  if (!sdp) return null;
+  const made = await answer(sdp);
+  return { link: made.link, code: await encodeCode('answer', made.sdp) };
 }

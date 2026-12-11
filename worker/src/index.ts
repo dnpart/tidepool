@@ -195,8 +195,10 @@ export default {
 
     if (url.pathname === '/rooms/new') {
       if (!limiter.allow(address)) return new Response('Slow down', { status: 429 });
+      // Connecting again after a lost link asks for the last room's code, so the friend's phone finds it by itself
+      const want = normalizeCode(url.searchParams.get('want') ?? '');
       for (let tries = 0; tries < 5; tries++) {
-        const code = makeCode();
+        const code = tries === 0 && want ? want : makeCode();
         const room = env.ROOMS.get(env.ROOMS.idFromName(code));
         const inner = new URL(`https://room/host?code=${code}&game=${game}&v=${v}&size=${url.searchParams.get('size') ?? '2'}`);
         const r = await room.fetch(new Request(inner, request));

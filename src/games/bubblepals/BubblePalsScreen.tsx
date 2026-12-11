@@ -133,6 +133,7 @@ export function BubblePalsScreen() {
   }, []);
 
   const friendGame = useFriendGame<PalsSnap>({
+    gameId: 'bubblepals',
     pace,
     menuOrRules: menuOpen || rulesOpen,
     onGo: (seed) => reset('versus', true, seed),

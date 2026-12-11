@@ -55,7 +55,7 @@ This file records progress and decisions made during the build so a new session 
 | 47. Driftwood card backs for every deck, and the dog deck's backs | Built Dec 4 after the owner approved the mockup (`design/driftwood-backs/backs.html`, now drawn from the app's own code): `src/cards/DriftwoodBacks.tsx` (`DRIFTWOOD_BACKS`: Driftwood shore `drift<Deck>`, Tide watch `driftCats`; Paddle, Princess cushion, First snow, Dog bed, Stick hunt) and `koiDogs` in `KoiBacks.tsx`; all 42 deck-and-palette backs differ now; waiting for the owner to check it on the phone |
 | 48. Bubble Pals on two phones, and the shared race pieces | Built Dec 8 (`together/race.ts`, `useRace.ts`, `session.ts`, `Connect.tsx`); tested with two Playwright pages; waiting for the owner and a friend to try it on two phones (and on a hotspot) |
 | 49. Tide Swap on two phones | Built Dec 8 on the shared pieces (`games/falling/useFriendGame.ts`, `FriendCards.tsx`); tested with two Playwright pages; waiting for the owner and a friend to try it |
-| 50. Online play with room codes (PLAN.md "Playing online with room codes") | Next: waiting for the owner's Cloudflare account and repository secrets |
+| 50. Online play with room codes (PLAN.md "Playing online with room codes") | Built Dec 11: `worker/` (live at tidepool-rooms.drnightphlox.workers.dev, deployed by `rooms.yml`), `together/rooms.ts`, Connect's online steps; tested with two Playwright pages against `wrangler dev`; no relay yet (needs the owner's TURN key); waiting for the owner and a friend to try it on different networks |
 | 51. Pond Hop for up to four phones, joining by room code | After 50 |
 
 ## Where things stand (Dec 4)
@@ -89,7 +89,7 @@ Waiting on the owner:
 - Offered, no answer yet: a Tap to play switch for Dominoes too (same pick-up-then-place play as Solitaire had).
 - Testers' feedback on Fishy (phase 31).
 
-Next phases when the owner is ready (the owner's order, Dec 8): 48 Bubble Pals and 49 Tide Swap on two phones are built (waiting for their check on two phones), then 50 online play with room codes (Dec 8: the owner chose a tiny room-code service on Cloudflare that keeps nothing, and to stay on the website rather than an app for now), then 51 Pond Hop for up to four phones by room code, then 39 (Fishy on two phones), Go and Dominoes on two phones.
+Next phases when the owner is ready (the owner's order, Dec 8): 48 Bubble Pals and 49 Tide Swap on two phones are built (waiting for their check on two phones), then 50 online play with room codes (Dec 8: the owner chose a tiny room-code service on Cloudflare that keeps nothing, and to stay on the website rather than an app for now; built Dec 11, the relay still to turn on), then 51 Pond Hop for up to four phones by room code, then 39 (Fishy on two phones), Go and Dominoes on two phones.
 
 Working with the owner: they work from the phone, so send screenshots (SendUserFile) and give steps to try it. Ask
 before widening a change beyond what was asked (Nov 17: the pull-to-refresh fix went app-wide without saying so, and
@@ -874,6 +874,25 @@ token stays, still tested).
   `<gameId>-friend-lobby` etc. Each screen gives `onGo` / `onStart` / `onLeft` / `onSnapshot` / `onPebbles` and its
   own words. Bubble Pals was moved onto them. Tide Swap's picture is `{ stacks, incoming, busy }` (`MiniBoard` draws
   only stacks); with a friend its opponent loop and AI are off, as in Bubble Pals.
+- Online play (Dec 11, phase 50; PLAN.md "Playing online with room codes"): `worker/` is a Cloudflare Worker
+  (`wrangler.jsonc`, `src/index.ts`, rules in `src/rules.ts` with tests run by the root vitest) with one SQLite-backed
+  Durable Object per room using WebSocket hibernation; each line's attachment holds `{ id, sent, game, v, size }` (host 0,
+  friends 1–3), nothing is written but the 10-minute closing alarm, observability is off. Endpoints: `/rooms/new?game&v&size
+  [&want]` (host; `want` asks for the last room's code, so Connect again needs no typing), `/rooms/<code>?game&v` (friend;
+  refused with `noRoom` / `full` / `otherGame` (with the game id) / `version` over the socket), `/ice` (STUN, or TURN
+  credentials from Cloudflare when the `TURN_KEY_ID` / `TURN_KEY_API_TOKEN` Worker secrets exist; port 53 dropped).
+  Origins allowed: dnpart.github.io and localhost. `.github/workflows/rooms.yml` deploys on changes to `worker/` with the
+  repository secrets `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` and sets the TURN secrets if those repository
+  secrets exist. This cloud session's network can't reach workers.dev; test with `cd worker && npx wrangler dev --port
+  8787` and a build made with `VITE_ROOM_SERVICE=http://localhost:8787`. App: `together/rooms.ts` (`ROOM_SERVICE`,
+  `iceServers`, `makeRoom` / `joinRoom` lines, `normalizeCode`, `joinLink`, `rememberJoin` / `takeJoin`), `link.ts`
+  gained `offer` / `answer` / `accept` with ICE servers (nearby still passes none), `Session.room`. Connect's first step
+  is now online (Make a room / Join a room, "Together with no internet? Scan codes instead" leads to the old QR steps);
+  the host sends the offer through the room when a friend joins, the friend answers, then the hello goes over WebRTC as
+  before and the room line closes. Connect again online: the host asks for the same code and the friend's phone retries
+  it every 1.5s for 90s ("Waiting for Night to tap Connect again…"). The share link `#/play/<game>/join/<code>` is read in
+  `router.ts` (`current`), which hands the code to `rememberJoin` and puts the plain game address back;
+  `useFriendGame({ gameId })` opens the sheet on it. About's privacy part says what the room service sees.
 - Fishy with hands of five (five cards showing, the rest face down) was built and then undone at the owner's request
   (commit c68ecf1 has it, if it's ever wanted again). The rules are back to seeing your whole hand, with 18 cards set
   aside in two-player games.

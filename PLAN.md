@@ -1200,7 +1200,7 @@ anyone's data. Chosen: room codes (option B) over swapping invite links by text 
 - **Play with a friend** offers **Online** (a room code; needs the internet) and **Nearby** (the QR swap as now; no
   internet needed, works on a hotspot with no data). Online comes first.
 - **Room codes.** The host taps Online and gets a short code, four characters with no look-alikes (no 0/O, 1/I/L),
-  shown large with a Share button that sends a link (`…/tidepool/#/join/K7MQ`) through the phone's share sheet. The
+  shown large with a "Send the code" button that shares a link (`…/tidepool/#/join/K7MQ`) through the phone's share sheet. The
   friend types the code or opens the link. A room lasts 10 minutes if nobody joins, and closes once the phones are
   linked. Both phones must be in the same game and version, as now.
 - **The room service** is a Cloudflare Worker with one Durable Object per room (`worker/` in this repo). Each phone
@@ -1217,8 +1217,8 @@ anyone's data. Chosen: room codes (option B) over swapping invite links by text 
   does, and keeps nothing. The About page's privacy part changes to say so ("Online play passes a connection code
   through a small service that keeps nothing"). Friends only, by code: no matching with strangers, no accounts, no
   chat.
-- **A lost link** online: Connect again makes a new room on the host (same code shown again if still open) and the
-  guest rejoins; the race carries on as now. `race.ts`, `useRace`, `session.ts` and the games don't change: only the
+- **A lost link** online: Connect again makes a new room on the host with the same code (asked for with `want`), and the
+  friend's phone finds it by itself, waiting up to 90 seconds for the host to tap; the race carries on as now. `race.ts`, `useRace`, `session.ts` and the games don't change: only the
   connect step does (`link.ts` gains the STUN and TURN servers and trickled addresses for online).
 - **Deploy.** GitHub Actions deploys the Worker with wrangler when `worker/` changes, using repository secrets
   `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and sets the relay key (`TURN_KEY_ID`, `TURN_KEY_API_TOKEN`) as
@@ -1345,7 +1345,8 @@ Then online play (see "Playing online with room codes"):
 
 50. **Online play with room codes**: the Worker and its rooms, STUN and the TURN relay, Online and Nearby in Play with
     a friend for Bubble Pals and Tide Swap, the share link, the About page's privacy part, the deploy. Checkpoint: the
-    owner and a friend race on different networks, one on mobile data; and try it in Brave.
+    owner and a friend race on different networks, one on mobile data; and try it in Brave. Built Dec 11 without the
+    relay (the TURN key comes next, once its free allowance and billing are checked).
 51. **Pond Hop for up to four phones**, joining by room code: the host links to each guest in turn, the board turned to
     each phone's corner, empty seats played by the computer. Checkpoint: three or four phones play a full game.
 

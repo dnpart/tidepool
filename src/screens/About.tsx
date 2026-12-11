@@ -62,6 +62,11 @@ export function About({ fromHome = false }: { fromHome?: boolean }) {
           No ads, no accounts and no tracking. Your games and settings are saved on this phone only, and Tidepool never
           sends them anywhere. Clearing your browser's data for this site clears them too.
         </p>
+        <p className={styles.text}>
+          Playing online with a friend uses a small room service that keeps nothing. It passes the code that connects
+          your two phones, then forgets it. Like any website, it sees your phone's internet address while you connect.
+          It never sees your name or your game: those go straight between the two phones, encrypted.
+        </p>
       </section>
 
       <section className={styles.tipBox} aria-labelledby="about-tip">

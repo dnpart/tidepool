@@ -107,7 +107,9 @@ export function FriendCards({ game, gameId, title, name, showEnd, intro, lostYou
           {racer('sleepy')}
           <h2 id={`${id}-lost`} className={shared.overlayTitle}>The link to {friend.name} was lost</h2>
           <p className={shared.overlaySub}>
-            Tap Connect again on both phones and scan the codes again. The race carries on where it stopped.
+            {game.room
+              ? 'Tap Connect again on both phones. The race carries on where it stopped.'
+              : 'Tap Connect again on both phones and scan the codes again. The race carries on where it stopped.'}
           </p>
           <div className={shared.overlayButtons}>
             <button type="button" className={shared.secondary} onClick={game.leave}>Stop playing</button>
@@ -132,7 +134,8 @@ export function FriendCards({ game, gameId, title, name, showEnd, intro, lostYou
           <Connect
             game={gameId}
             title={title}
-            again={game.connecting === 'again' && rs && friend ? { role: rs.role, friend: friend.name } : undefined}
+            again={game.connecting === 'again' && rs && friend ? { role: rs.role, friend: friend.name, room: game.room } : undefined}
+            joinCode={game.joinCode ?? undefined}
             onConnected={game.connected}
             onCancel={game.cancelConnect}
           />
