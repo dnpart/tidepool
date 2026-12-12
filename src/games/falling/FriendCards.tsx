@@ -8,6 +8,7 @@ import shared from './Falling.module.css';
 import { Overlay } from './Overlay';
 import { PACE_NAMES, PACES, type Pace } from './speed';
 import type { FriendGame } from './useFriendGame';
+import { matchOver, roundOfMatch, toWin } from '../../together/race';
 
 const Connect = lazy(() => import('../../together/Connect').then((m) => ({ default: m.Connect })));
 
@@ -26,11 +27,14 @@ export interface FriendCardsProps {
   /** How a round was lost, for the end card: yours, and the friend's (given their name). */
   lostYours: string;
   lostTheirs: (friend: string) => string;
+  /** How a round was won by clearing (Tide Swap): by you, and by the friend. */
+  clearedYours?: string;
+  clearedTheirs?: (friend: string) => string;
   /** The host changed the pace (to save it as the game's pace too). */
   onPace: (p: Pace) => void;
 }
 
-export function FriendCards({ game, gameId, title, name, showEnd, intro, lostYours, lostTheirs, onPace }: FriendCardsProps) {
+export function FriendCards({ game, gameId, title, name, showEnd, intro, lostYours, lostTheirs, clearedYours, clearedTheirs, onPace }: FriendCardsProps) {
   const { rs, friend, race } = game;
   const card = game.card(showEnd);
   const id = `${gameId}-friend`;
@@ -71,19 +75,33 @@ export function FriendCards({ game, gameId, title, name, showEnd, intro, lostYou
         </Overlay>
       )}
 
-      {rs && friend && card === 'end' && (
-        <Overlay labelledBy={`${id}-end`}>
-          {rs.loser === 'me' ? racer('happy', true) : racer('sleepy')}
-          <h2 id={`${id}-end`} className={shared.overlayTitle}>
-            {rs.loser === 'me' ? `${friend.name} won this one` : `You won, ${name}!`}
-          </h2>
-          <p className={shared.overlaySub}>
-            {rs.loser === 'me' ? lostYours : lostTheirs(friend.name)} You {rs.tally[0]} · {friend.name} {rs.tally[1]}
-          </p>
-          <ReadyRow ready={rs.ready} friend={friend.name} label="Play again" onReady={ready} />
-          {stop}
-        </Overlay>
-      )}
+      {rs && friend && card === 'end' && (() => {
+        const youLost = rs.loser === 'me';
+        const how = rs.how === 'cleared'
+          ? (youLost ? clearedTheirs?.(friend.name) : clearedYours)
+          : (youLost ? lostYours : lostTheirs(friend.name));
+        const decided = matchOver(rs);
+        const n = roundOfMatch(rs);
+        const heading = rs.bestOf === 1
+          ? (youLost ? `${friend.name} won this one` : `You won, ${name}!`)
+          : !decided
+            ? (youLost ? `${friend.name} took round ${n}` : `You took round ${n}!`)
+            : (youLost ? `${friend.name} won the match` : `You won the match, ${name}!`);
+        const score = rs.bestOf === 1
+          ? `You ${rs.tally[0]} · ${friend.name} ${rs.tally[1]}`
+          : !decided
+            ? `Rounds: you ${rs.wins[0]} · ${friend.name} ${rs.wins[1]}. First to ${toWin(rs)} wins.`
+            : `Rounds ${rs.wins[0]} to ${rs.wins[1]}. Matches: you ${rs.tally[0]} · ${friend.name} ${rs.tally[1]}`;
+        return (
+          <Overlay labelledBy={`${id}-end`}>
+            {youLost ? racer('happy', true) : racer('sleepy')}
+            <h2 id={`${id}-end`} className={shared.overlayTitle}>{heading}</h2>
+            <p className={shared.overlaySub}>{how} {score}</p>
+            <ReadyRow ready={rs.ready} friend={friend.name} label={decided ? 'Play again' : 'Next round'} onReady={ready} />
+            {stop}
+          </Overlay>
+        );
+      })()}
 
       {rs && friend && card === 'paused' && rs.paused && (
         <Overlay labelledBy={`${id}-paused`}>

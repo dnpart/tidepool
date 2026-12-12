@@ -23,6 +23,8 @@ export interface RaceOptions<S> {
   session: Session | null;
   /** The host's pace at the start (its saved one). */
   pace: Pace;
+  /** Rounds in a match (1, or 3 for best of three). */
+  bestOf?: number;
   onGo: (seed: number, pace: Pace) => void;
   onSnapshot: (snap: S, secs: number) => void;
   onPebbles: (count: number) => void;
@@ -68,7 +70,7 @@ export function useRace<S>(options: RaceOptions<S>): Race<S> {
       return;
     }
     if (!ref.current) {
-      const s = newRace(session.role, opts.current.pace);
+      const s = newRace(session.role, opts.current.pace, opts.current.bestOf);
       ref.current = s;
       setState(s);
       if (s.role === 'host') session.send({ t: 'pace', pace: s.pace });

@@ -14,6 +14,10 @@ import {
   tidyBonus,
   startStacks,
   newTank,
+  isClear,
+  KINDS,
+  RACE_FRIENDS,
+  raceStacks,
   pebblesFor,
   preview,
   resolve,
@@ -409,5 +413,48 @@ describe('storage', () => {
     expect(deserialize(serialize(saved))).toEqual(saved);
     expect(deserialize(null)).toEqual(DEFAULTS);
     expect(deserialize('{"v":1,"m":"solo","b":40}')).toEqual({ ...DEFAULTS, best: 40 });
+  });
+});
+
+describe('a race with a friend', () => {
+  it('starts both phones on the same columns: two friends each, never one on its twin', () => {
+    for (let seed = 0; seed < 300; seed++) {
+      const stacks = raceStacks(seed);
+      expect(stacks.map((s) => s.length)).toEqual([2, 2, 2, 2]);
+      expect(stacks.flat().length).toBe(RACE_FRIENDS);
+      for (const s of stacks) {
+        expect(s.every((item) => (KINDS as readonly Item[]).includes(item))).toBe(true);
+        expect(s[0]).not.toBe(s[1]);
+      }
+      expect(raceStacks(seed)).toEqual(stacks);
+    }
+    const t = newTank({ seed: 5, race: true });
+    expect(t.race).toBe(true);
+    expect(t.stacks).toEqual(raceStacks(5));
+    expect(newTank({ seed: 5 }).race).toBe(false);
+    expect(newTank({ seed: 5, stage: 2, race: true }).race).toBe(false);
+  });
+
+  it('is won once the drop has landed and no friend or shell is left; pebbles don\'t count', () => {
+    expect(isClear([[], ['pebble'], [], ['pebble', 'pebble']])).toBe(true);
+    expect(isClear([[], ['pebble', 'octo'], [], []])).toBe(false);
+    expect(isClear([['bottom'], [], [], []])).toBe(false);
+    let t = tank([['octo'], ['pebble', 'star'], [], []], [{ col: 0, y: 1, item: 'octo' }, { col: 1, y: 4, item: 'star' }], { race: true });
+    t = fall(t);
+    // The octopus has landed, the star is still on its way: not yet
+    expect(t.phase).toBe('falling');
+    t = settleDrop(t);
+    t = resolve(t);
+    expect(t.phase).toBe('cleared');
+    expect(t.last).toEqual({ kind: 'cleared', left: 1, bonus: 0, washed: [[], ['pebble'], [], []] });
+    expect(t.stacks).toEqual([[], [], [], []]);
+    expect(swap(t, 0)).toBe(t);
+  });
+
+  it('goes on while anything else is left, and Versus with the computer never ends that way', () => {
+    const left = resolve(settleDrop(tank([['octo', 'star'], [], [], []], [{ col: 0, y: 2, item: 'star' }], { race: true })));
+    expect(left.phase).toBe('falling');
+    const versus = resolve(settleDrop(tank([['octo'], [], [], []], [{ col: 0, y: 1, item: 'octo' }])));
+    expect(versus.phase).toBe('falling');
   });
 });

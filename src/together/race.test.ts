@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { isRaceMessage, newRace, racing, step, type RaceEvent, type RaceMessage, type RaceState } from './race';
+import { isRaceMessage, matchOver, newRace, racing, roundOfMatch, step, type RaceEvent, type RaceMessage, type RaceState } from './race';
 
 /** Two phones wired together: events on one deliver its messages to the other, unless the link is cut. */
-function pair() {
-  const phones = { host: newRace('host', 'steady'), guest: newRace('guest', 'steady') };
+function pair(bestOf = 1) {
+  const phones = { host: newRace('host', 'steady', bestOf), guest: newRace('guest', 'steady', bestOf) };
   const arrived = { host: 0, guest: 0 };
   let cut = false;
   let seed = 100;
@@ -88,13 +88,13 @@ describe('racing on two phones', () => {
     startRound(p);
     p.cut(true);
     p.run('guest', { kind: 'filled' });
-    expect(p.phones.guest.waiting).toBe(true);
+    expect(p.phones.guest.waiting).toBe('filled');
     expect(racing(p.phones.guest)).toBe(false);
     p.run('host', { kind: 'filled' });
     p.cut(false);
     // The guest's "lost" arrives after the host already lost: the host stays the loser
     p.run('host', { kind: 'msg', msg: { t: 'lost', round: 1 }, seed: 0 });
-    p.run('guest', { kind: 'msg', msg: { t: 'result', round: 1, loser: 'host' }, seed: 0 });
+    p.run('guest', { kind: 'msg', msg: { t: 'result', round: 1, loser: 'host', how: 'filled' }, seed: 0 });
     expect(p.phones.host.loser).toBe('me');
     expect(p.phones.guest.loser).toBe('them');
   });
@@ -149,6 +149,58 @@ describe('racing on two phones', () => {
     expect(p.phones.guest).toMatchObject({ loser: 'them', stage: 'over' });
   });
 
+  it('clearing your columns first wins the round, whichever phone does it', () => {
+    const p = pair();
+    startRound(p);
+    p.run('guest', { kind: 'cleared' });
+    expect(p.phones.host).toMatchObject({ loser: 'me', how: 'cleared', stage: 'over', tally: [0, 1] });
+    expect(p.phones.guest).toMatchObject({ loser: 'them', how: 'cleared', stage: 'over', tally: [1, 0] });
+    p.both({ kind: 'ready', seed: 3 });
+    p.both({ kind: 'counted' });
+    p.run('host', { kind: 'cleared' });
+    expect(p.phones.guest).toMatchObject({ loser: 'me', how: 'cleared', tally: [1, 1] });
+  });
+
+  it('a clear the host hears after the round was decided changes nothing', () => {
+    const p = pair();
+    startRound(p);
+    p.cut(true);
+    p.run('guest', { kind: 'cleared' });
+    expect(p.phones.guest.waiting).toBe('cleared');
+    expect(racing(p.phones.guest)).toBe(false);
+    p.run('host', { kind: 'cleared' });
+    p.cut(false);
+    p.run('host', { kind: 'msg', msg: { t: 'won', round: 1 }, seed: 0 });
+    p.run('guest', { kind: 'msg', msg: { t: 'result', round: 1, loser: 'guest', how: 'cleared' }, seed: 0 });
+    expect(p.phones.host).toMatchObject({ loser: 'them', tally: [1, 0] });
+    expect(p.phones.guest).toMatchObject({ loser: 'me', tally: [0, 1] });
+  });
+
+  it('best of three: the first to two rounds wins the match, then the next round starts a new one', () => {
+    const p = pair(3);
+    const round = (e: 'filled' | 'cleared', who: 'host' | 'guest') => {
+      p.both({ kind: 'ready', seed: 9 });
+      p.both({ kind: 'counted' });
+      p.run(who, { kind: e });
+    };
+    round('cleared', 'host');
+    expect(p.phones.host).toMatchObject({ wins: [1, 0], tally: [0, 0] });
+    expect(matchOver(p.phones.host)).toBe(false);
+    expect(roundOfMatch(p.phones.host)).toBe(1);
+    round('filled', 'host');
+    expect(p.phones.guest).toMatchObject({ wins: [1, 1], tally: [0, 0] });
+    p.both({ kind: 'ready', seed: 9 });
+    expect(roundOfMatch(p.phones.guest)).toBe(3);
+    p.both({ kind: 'counted' });
+    p.run('guest', { kind: 'cleared' });
+    expect(p.phones.guest).toMatchObject({ wins: [2, 1], tally: [1, 0] });
+    expect(p.phones.host).toMatchObject({ wins: [1, 2], tally: [0, 1] });
+    expect(matchOver(p.phones.host) && matchOver(p.phones.guest)).toBe(true);
+    p.both({ kind: 'ready', seed: 9 });
+    expect(p.phones.host).toMatchObject({ wins: [0, 0], tally: [0, 1], stage: 'playing' });
+    expect(roundOfMatch(p.phones.host)).toBe(1);
+  });
+
   it('Stop playing tells the friend', () => {
     const p = pair();
     p.run('guest', { kind: 'leave' });
@@ -158,11 +210,11 @@ describe('racing on two phones', () => {
   it('only accepts well-formed messages', () => {
     const good: RaceMessage[] = [
       { t: 'pace', pace: 'quick' }, { t: 'ready', round: 0 }, { t: 'go', round: 1, seed: 5, pace: 'gentle' },
-      { t: 'pause', away: false }, { t: 'resume' }, { t: 'lost', round: 1 }, { t: 'result', round: 1, loser: 'guest' },
+      { t: 'pause', away: false }, { t: 'resume' }, { t: 'lost', round: 1 }, { t: 'result', round: 1, loser: 'guest', how: 'cleared' }, { t: 'won', round: 2 },
       { t: 'pebbles', round: 1, total: 3 }, { t: 'bye' },
     ];
     for (const m of good) expect(isRaceMessage(JSON.parse(JSON.stringify(m)))).toBe(true);
-    for (const m of [null, 3, {}, { t: 'pace', pace: 'zoom' }, { t: 'go', round: 1 }, { t: 'pebbles', round: 'x', total: 1 }]) {
+    for (const m of [null, 3, {}, { t: 'pace', pace: 'zoom' }, { t: 'go', round: 1 }, { t: 'pebbles', round: 'x', total: 1 }, { t: 'result', round: 1, loser: 'guest' }]) {
       expect(isRaceMessage(m)).toBe(false);
     }
   });

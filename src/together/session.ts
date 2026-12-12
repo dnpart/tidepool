@@ -6,7 +6,7 @@ import type { Channel, Link } from './link';
 import type { Role } from './race';
 
 /** Bumped when phones on different versions of Tidepool could no longer understand each other. */
-export const PROTOCOL = 1;
+export const PROTOCOL = 2;
 /** How long a shaky link may stay "disconnected" before the game says it was lost. */
 const SHAKY_MS = 4000;
 /** How long to wait for the friend's hello once the line is open. */

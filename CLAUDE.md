@@ -54,7 +54,7 @@ This file records progress and decisions made during the build so a new session 
 | 46. The Pug + Terrier deck runs the games | Built Dec 4: every screen checked; GARDEN_CAST gained `sleeper` (Home's napping wheaten terrier), `second` (the white terrier: Dominoes, Pond Hop) and `king` (Pond Hop's third opponent, the King wheaten terrier); `restingEyes(deck)` keeps dogs' eyes open on Home, About, the icons, Speed and waiting opponents (wins, Aces and sleepers keep their closed eyes); waiting for the owner to check it |
 | 47. Driftwood card backs for every deck, and the dog deck's backs | Built Dec 4 after the owner approved the mockup (`design/driftwood-backs/backs.html`, now drawn from the app's own code): `src/cards/DriftwoodBacks.tsx` (`DRIFTWOOD_BACKS`: Driftwood shore `drift<Deck>`, Tide watch `driftCats`; Paddle, Princess cushion, First snow, Dog bed, Stick hunt) and `koiDogs` in `KoiBacks.tsx`; all 42 deck-and-palette backs differ now; waiting for the owner to check it on the phone |
 | 48. Bubble Pals on two phones, and the shared race pieces | Built Dec 8 (`together/race.ts`, `useRace.ts`, `session.ts`, `Connect.tsx`); tested with two Playwright pages; waiting for the owner and a friend to try it on two phones (and on a hotspot) |
-| 49. Tide Swap on two phones | Built Dec 8 on the shared pieces (`games/falling/useFriendGame.ts`, `FriendCards.tsx`); tested with two Playwright pages; waiting for the owner and a friend to try it |
+| 49. Tide Swap on two phones | Built Dec 8 on the shared pieces (`games/falling/useFriendGame.ts`, `FriendCards.tsx`); the owner and friends played it; Dec 12 made it a race to clear the columns, best of three (owner's ask; tested with two Playwright pages against `wrangler dev`); waiting for the owner to try that |
 | 50. Online play with room codes (PLAN.md "Playing online with room codes") | Built Dec 11: `worker/` (live at tidepool-rooms.drnightphlox.workers.dev, deployed by `rooms.yml`), `together/rooms.ts`, Connect's online steps; tested with two Playwright pages against `wrangler dev`; no relay yet (needs the owner's TURN key); waiting for the owner and a friend to try it on different networks |
 | 51. Pond Hop for up to four phones, joining by room code | Built Dec 11 (`games/pondhop/table.ts`; the table parts moved to `together/` with Fishy); tested with three Playwright pages against `wrangler dev`; waiting for the owner and friends to try it |
 | 52. Go on two phones, joining by room code | Built Dec 11 on the shared table (`games/go/table.ts`, `maxSeats: 2`); tested with two Playwright pages against `wrangler dev`; waiting for the owner and a friend to try it |
@@ -877,6 +877,16 @@ token stays, still tested).
   `<gameId>-friend-lobby` etc. Each screen gives `onGo` / `onStart` / `onLeft` / `onSnapshot` / `onPebbles` and its
   own words. Bubble Pals was moved onto them. Tide Swap's picture is `{ stacks, incoming, busy }` (`MiniBoard` draws
   only stacks); with a friend its opponent loop and AI are off, as in Bubble Pals.
+- Tide Swap with a friend as a race to clear, best of three (Dec 12; PLAN.md "Racing on two phones", last bullet):
+  `newTank({ seed, race: true })` starts on `raceStacks(seed)` (8 friends, 2 a column, no twin on twin); `resolve`
+  ends a race tank with phase `'cleared'` once `isClear` (no friend or shell; pebbles don't count, the tide takes
+  them, `last.left` counts them). The screen's `cleared` is Solo's only (`!rs`); `raceCleared` sends the race
+  `cleared`. `race.ts`: `bestOf` (`newRace(role, pace, bestOf)`, `useRace` / `useFriendGame` option; Tide Swap 3,
+  Bubble Pals 1), `wins` (rounds this match; reset when a match is over and a round begins), `tally` now counts
+  matches (the same as rounds with `bestOf` 1), `how` ('filled' | 'cleared') on the state and the `result` message,
+  `waiting` is false | How, a `won` message from the guest; `toWin`, `matchOver`, `roundOfMatch`. `FriendCards` takes
+  `clearedYours` / `clearedTheirs` and words a match's end card. `PROTOCOL` is 2, so phones on the old version are
+  told to update. Versus against the computer is unchanged.
 - Online play (Dec 11, phase 50; PLAN.md "Playing online with room codes"): `worker/` is a Cloudflare Worker
   (`wrangler.jsonc`, `src/index.ts`, rules in `src/rules.ts` with tests run by the root vitest) with one SQLite-backed
   Durable Object per room using WebSocket hibernation; each line's attachment holds `{ id, sent, game, v, size }` (host 0,

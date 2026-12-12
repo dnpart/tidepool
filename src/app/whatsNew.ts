@@ -10,6 +10,12 @@ export interface Update {
 
 export const UPDATES: Update[] = [
   {
+    date: '2026-12-12',
+    items: [
+      'Tide Swap with a friend: you both start with the same columns, and the first to clear every friend and shell wins the round. Best of three wins the match.',
+    ],
+  },
+  {
     date: '2026-12-11',
     items: [
       'Speed: race a friend on their own phone. Tap Race a friend on their phone on the Start card or in the menu, make a room, and send its code.',

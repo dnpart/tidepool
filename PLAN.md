@@ -1191,6 +1191,17 @@ except through pebbles, so these games don't use a referee:
 - Code: `together/race.ts` (the race as a pure step function, tested by wiring two together), `useRace.ts` (messages,
   the 3-2-1), `session.ts` (hello, lost link), `Connect.tsx` (the name and the QR swap inside a game, lazy-loaded).
   Tide Swap uses the same pieces.
+- **Tide Swap with a friend is a race to clear, best of three** (Dec 12, the owner asked: "the one who clears it first
+  wins and it should be best 2 out of 3"). Both phones start each round on the same columns (`raceStacks`: eight
+  friends, two a column, never one on its twin) and get the same drops. The first to clear every friend and shell wins
+  the round; pebbles don't count (a lone pebble can only leave when another lands on it, which made rounds drag: in
+  simulations a race with pebbles counting took a median of about 80 drops and 1 in 10 over 240; with them ignored,
+  about 58 and 130). The tide takes any pebbles left. Overflowing still loses the round, and pebbles fly as in Versus.
+  The first to two rounds wins the match; the end card says "You took round 1!" with Next round until then. Rounds
+  in the match show in the side column ("Rounds") and the tag ("Round 2 of 3"); matches won are on the match's end
+  card. An empty starting board was ruled out: it would clear as soon as the first two twins met. Versus against the
+  computer is unchanged (first to overflow loses). `race.ts` takes `bestOf` (Bubble Pals stays at 1) and a `cleared`
+  event (the guest sends `won`; the host decides, first heard wins); `PROTOCOL` went to 2.
 
 **Pond Hop for up to four phones** follows the star above (the host is the referee; empty seats are computer players).
 Each phone turns the board so its own corner is at the bottom; marble colors stay with each person, so "blue" means

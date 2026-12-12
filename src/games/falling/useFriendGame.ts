@@ -15,6 +15,8 @@ export interface FriendGameOptions<S> {
   gameId: string;
   /** The saved pace, which the host starts with. */
   pace: Pace;
+  /** Rounds in a match (1, or 3 for best of three). */
+  bestOf?: number;
   /** The game's own menu or How to play is open (which pauses both phones). */
   menuOrRules: boolean;
   onGo: (seed: number, pace: Pace) => void;
@@ -38,6 +40,7 @@ export function useFriendGame<S>(o: FriendGameOptions<S>) {
   const race = useRace<S>({
     session,
     pace: o.pace,
+    bestOf: o.bestOf,
     onGo: o.onGo,
     onSnapshot: (snap, secs) => session && o.onSnapshot(snap, secs, session.role),
     onPebbles: (n) => o.onPebbles(n, friendRef.current?.name ?? 'Your friend'),

@@ -89,7 +89,8 @@ export type TankEvent =
   | { kind: 'settled'; sent: number; cancelled: number; pebbles: number }
   /**
    * Solo: the level's pearls are made, once the drop has landed. The tide goes out: `washed` is what was left in the
-   * columns (now empty), `left` how many pieces, and `bonus` the Tidy bonus added to the score.
+   * columns (now empty), `left` how many pieces, and `bonus` the Tidy bonus added to the score. A race with a friend:
+   * no friend or shell is left (`left` counts the pebbles the tide takes; no bonus).
    */
   | { kind: 'cleared'; left: number; bonus: number; washed: Stacks }
   | null;
@@ -99,7 +100,7 @@ export interface Tank {
   falling: Falling[];
   /**
    * 'falling': a drop is coming down. 'resolving': it has all landed; call `resolve` for the next. 'cleared': Solo, the
-   * level's pearls are made. 'over': something stacked onto a full column.
+   * level's pearls are made, or a race's columns are clear. 'over': something stacked onto a full column.
    */
   phase: 'falling' | 'resolving' | 'cleared' | 'over';
   /** The drop sequence: two tanks with the same seed get the same drops, which keeps Versus fair. */
@@ -110,6 +111,8 @@ export interface Tank {
   stage: number | null;
   /** Solo: pearls made this level. */
   pearls: number;
+  /** Versus with a friend: a race to clear the columns, which start with `raceStacks`. */
+  race: boolean;
   nextId: number;
   score: number;
   /** Friend pairs matched and clams closed this game. */
@@ -194,6 +197,27 @@ export function startStacks(seed: number, stage: number): Stacks {
   return stacks;
 }
 
+/** A race with a friend: friends in each column at the start (two each), the same on both phones. */
+export const RACE_FRIENDS = 8;
+
+/**
+ * The columns when a race starts: RACE_FRIENDS friends shared out evenly, never one on its twin (it would match at
+ * once), the same for both phones since they share the seed.
+ */
+export function raceStacks(seed: number): Stacks {
+  const random = seededRandom((seed ^ 0x3c6ef372) >>> 0);
+  const stacks: Item[][] = [[], [], [], []];
+  for (let i = 0; i < RACE_FRIENDS; i++) {
+    const s = stacks[i % COLS];
+    const kinds = KINDS.filter((k) => k !== s[s.length - 1]);
+    s.push(kinds[Math.floor(random() * kinds.length)]);
+  }
+  return stacks;
+}
+
+/** A race is won once no friend or shell is left: pebbles don't count (the tide takes them). */
+export const isClear = (stacks: Stacks): boolean => stacks.every((s) => s.every((item) => item === 'pebble'));
+
 const modeOf = (tank: Tank) => (tank.stage === null ? 'versus' : 'solo');
 
 /** What the next drop will bring (pebbles aside), for the preview. */
@@ -223,18 +247,23 @@ function spawn(tank: Tank): Tank {
   };
 }
 
-/** A new tank: Versus (empty columns), or with `stage`, that Solo level on its shells. A run's score carries on. */
-export function newTank(opts: { seed: number; stage?: number; score?: number }): Tank {
+/**
+ * A new tank: Versus (empty columns), a race with a friend (`race`: `raceStacks`), or with `stage`, that Solo level on
+ * its shells. A run's score carries on.
+ */
+export function newTank(opts: { seed: number; stage?: number; score?: number; race?: boolean }): Tank {
   const seed = opts.seed >>> 0;
   const stage = opts.stage ?? null;
+  const race = stage === null && !!opts.race;
   return spawn({
-    stacks: stage === null ? [[], [], [], []] : startStacks(seed, stage),
+    stacks: stage !== null ? startStacks(seed, stage) : race ? raceStacks(seed) : [[], [], [], []],
     falling: [],
     phase: 'falling',
     seed,
     dealt: 0,
     stage,
     pearls: 0,
+    race,
     nextId: 1,
     score: opts.score ?? 0,
     matches: 0,
@@ -300,11 +329,16 @@ export function settleDrop(tank: Tank): Tank {
 }
 
 /**
- * After a drop has landed: in Solo, the level is won once its pearls are made; otherwise its pebbles go out (first
- * cancelling pebbles waiting here) and the next drop comes, with any pebbles still waiting in the columns it leaves free.
+ * After a drop has landed: in Solo, the level is won once its pearls are made, and a race once the columns are clear;
+ * otherwise its pebbles go out (first cancelling pebbles waiting here) and the next drop comes, with any pebbles still
+ * waiting in the columns it leaves free.
  */
 export function resolve(tank: Tank): Tank {
   if (tank.phase !== 'resolving') return tank;
+  if (tank.race && isClear(tank.stacks)) {
+    const left = tank.stacks.reduce((n, s) => n + s.length, 0);
+    return { ...tank, stacks: tank.stacks.map(() => []), phase: 'cleared', last: { kind: 'cleared', left, bonus: 0, washed: tank.stacks } };
+  }
   if (tank.stage !== null && tank.pearls >= pearlsFor(tank.stage)) {
     const left = tank.stacks.reduce((n, s) => n + s.length, 0);
     const bonus = tidyBonus(left);
